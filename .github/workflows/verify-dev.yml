@@ -1,0 +1,61 @@
+# Re-runs every remote check against usual-dinks-dev without changing the schema or the seed.
+# Test runs add small, tagged, fictional fixtures (@example.test accounts and "-<run id>" leagues)
+# that stay in the development database because the audit log is append-only.
+name: verify-dev
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project_ref:
+        description: "Type the usual-dinks-dev project ref to confirm the target"
+        required: true
+        type: string
+      authorize:
+        description: "I authorize running tests against the usual-dinks-dev DEVELOPMENT project"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: dev-database
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: development
+    env:
+      SUPABASE: npx --yes supabase@3.6.0
+      DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+      EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
+      TYPED_REF: ${{ inputs.confirm_project_ref }}
+      AUTHORIZED: ${{ inputs.authorize }}
+      PUBLISHABLE_KEY: ${{ vars.SUPABASE_DEV_PUBLISHABLE_KEY }}
+      TEST_TARGET: development
+      API_URL: https://${{ vars.SUPABASE_DEV_PROJECT_REF }}.supabase.co
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preflight (fails closed; prints no secret values)
+        run: bash scripts/dev-preflight.sh verify
+      - name: Install contract/parity toolchain (pinned)
+        run: npm ci --prefix tests/frontend-contract --no-audit --no-fund
+      - name: Schema, SQL suites and security advisor
+        env: { TEST_OUT: test-results/schema }
+        run: bash scripts/remote-verify.sh pre-seed
+      - name: Live API, auth, exposure, parity and advisors
+        if: always()
+        env: { TEST_OUT: test-results/live }
+        run: bash scripts/remote-verify.sh post-seed
+      - name: Upload verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-dev-results
+          path: test-results/
+          retention-days: 30

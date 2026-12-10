@@ -8,9 +8,11 @@
 //
 // Run from a scratch copy of the 001A frontend with contract/frontend overlaid and tsx installed:
 //   eval "$(supabase status -o env)"; npx tsx parity_report.ts > parity.md
-// Requires the local DB seeded with scripts/seed-dev.sh local. Local stack only.
-import { execFileSync } from 'node:child_process';
+// Requires a DB seeded with scripts/seed-dev.sh. TEST_TARGET=local (default) or development
+// (remote dev project; see tests/lib/test-users.mjs for the safeguards and why no secret key is used).
 import { randomUUID } from 'node:crypto';
+// @ts-ignore -- plain JS helper copied next to this file by tests/frontend-contract/run.sh
+import { TARGET, assertTarget, makeSql, createTestUser } from './test-users.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { computeStandings, gamesForPlayer, partnerBreakdown, opponentBreakdown, partnerships, headToHead } from '@/lib/stats';
 import { CLUB } from '@/config/club';
@@ -19,8 +21,8 @@ import { createSupabaseRepository } from '@/data/adapters/supabase';
 import type { ClubData, Match, Player, Session } from '@/types/league';
 
 const { API_URL, PUBLISHABLE_KEY, SECRET_KEY, DB_URL } = process.env as Record<string, string>;
-if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(API_URL ?? '')) throw new Error('local stack only');
-const sql = (q: string) => execFileSync('psql', [DB_URL, '-qAt', '-v', 'ON_ERROR_STOP=1', '-c', q], { encoding: 'utf8' }).trim();
+assertTarget({ API: API_URL, DB: DB_URL });
+const sql: (q: string) => string = makeSql(DB_URL);
 
 let failures = 0;
 const lines: string[] = [];
@@ -36,12 +38,9 @@ const r2 = (x: number | null) => (x === null ? null : Math.round(x * 100) / 100)
 // ---- B: load through the adapter as a real signed-in member of the seeded league ----
 const email = `parity-${randomUUID().slice(0, 8)}@example.test`;
 const password = `P-${randomUUID()}`;
-const admin = await fetch(`${API_URL}/auth/v1/admin/users`, {
-  method: 'POST', headers: { apikey: SECRET_KEY, Authorization: `Bearer ${SECRET_KEY}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email, password, email_confirm: true }),
-}).then((r) => r.json());
+const viewerId: string = await createTestUser({ API: API_URL, SECRET: SECRET_KEY, sql }, { email, password, confirmed: true });
 const viewerPlayer = randomUUID();
-sql(`insert into public.players (id, user_id, display_name, slug, is_directory_visible) values ('${viewerPlayer}', '${admin.id}', 'Parity Viewer', 'parity-${viewerPlayer.slice(0, 8)}', false);
+sql(`insert into public.players (id, user_id, display_name, slug, is_directory_visible) values ('${viewerPlayer}', '${viewerId}', 'Parity Viewer', 'parity-${viewerPlayer.slice(0, 8)}', false);
      insert into public.league_members (league_id, player_id) values ('00000000-0000-4000-c000-000000000001', '${viewerPlayer}');`);
 const client = createClient(API_URL, PUBLISHABLE_KEY, { auth: { persistSession: false } });
 const { error: signInError } = await client.auth.signInWithPassword({ email, password });
@@ -54,10 +53,10 @@ const idOf = (mockId: string) => bySlug.get(demoPlayers.find((p) => p.id === moc
 const nameOfDb = new Map(db.players.map((p) => [p.id, p.name]));
 
 out('# Statistics parity run');
-out(`Generated ${new Date().toISOString()} against the local Supabase stack (seeded 001A dataset).`);
+out(`Generated ${new Date().toISOString()} against the ${TARGET === 'local' ? 'local Supabase stack' : 'remote development project'} (seeded 001A dataset).`);
 out();
 out('## 1. Adapter round-trip (mock data vs DB data loaded through contract/frontend adapter)');
-const dbClub = db.players.filter((p) => p.id !== viewerPlayer);
+const dbClub = db.players.filter((p) => p.id !== viewerPlayer && !p.slug.startsWith('parity-'));
 out(`- Players (slug, name, status, member since): mock ${demoPlayers.length}, adapter ${dbClub.length} → ${cmp('players', demoPlayers.map((p) => [p.slug, p.name, p.status, p.memberSince]).sort(), dbClub.map((p) => [p.slug, p.name, p.status, p.memberSince]).sort())}`);
 const sessKey = (s: Session, map: (id: string) => string) => [s.date, s.status, s.rounds, s.courts, s.season, [...s.confirmedPlayerIds].map(map).sort()];
 const dbSessions = [...db.sessions].sort((a, b) => a.date.localeCompare(b.date));
@@ -72,7 +71,7 @@ out();
 // ---- standings: A vs B vs C ----
 const rules = CLUB.standings;
 const A = computeStandings(demoPlayers, demoMatches, demoSessions, rules);
-const B = computeStandings(db.players.filter((p) => p.id !== viewerPlayer), db.matches, db.sessions, rules);
+const B = computeStandings(db.players.filter((p) => p.id !== viewerPlayer && !p.slug.startsWith('parity-')), db.matches, db.sessions, rules);
 const C = JSON.parse(sql(`select coalesce(json_agg(row_to_json(v)), '[]') from public.v_season_standings v where season_id = '00000000-0000-4000-d000-000000000001'`)) as
   { player_id: string; played: number; wins: number; losses: number; win_pct: number; points_for: number; points_against: number; avg_diff: number; eligible: boolean; rank: number | null }[];
 const cById = new Map(C.map((r) => [r.player_id, r]));
@@ -146,6 +145,6 @@ out(`- Min-games qualification at 10 (everyone has 9): 001A eligible/ranked ${a1
 out('- Source of the minimum: 001A reads CLUB.standings.minGames (code constant); the DB reads leagues.standings_min_games (organizer-configurable). Both are 3 today.');
 out();
 out(`**Mismatches: ${failures}**`);
-sql(`delete from public.league_members where player_id = '${viewerPlayer}'; delete from public.players where id = '${viewerPlayer}'; delete from auth.users where id = '${admin.id}';`);
+sql(`delete from public.league_members where player_id = '${viewerPlayer}'; delete from public.players where id = '${viewerPlayer}'; delete from auth.users where id = '${viewerId}';`);
 console.log(lines.join('\n'));
 process.exit(failures ? 1 : 0);

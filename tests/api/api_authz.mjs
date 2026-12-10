@@ -1,30 +1,32 @@
-// Real HTTP authorization tests: GoTrue (Auth) + Kong + PostgREST, with real JWTs.
-// Targets the LOCAL Supabase stack only. It refuses any non-loopback API URL, because it
-// uses the local service key to create test users.
+// Real HTTP authorization tests: GoTrue (Auth) + gateway + PostgREST, with real JWTs.
+// Runs against the LOCAL stack (default) or the remote DEVELOPMENT project:
 //
-//   eval "$(supabase status -o env)"   # sets API_URL, ANON_KEY/PUBLISHABLE_KEY, SECRET_KEY, DB_URL, JWT_SECRET
-//   node tests/api/api_authz.mjs [--csv out.csv]
+//   local:        eval "$(supabase status -o env)"; node tests/api/api_authz.mjs [--csv out.csv]
+//   development:  TEST_TARGET=development EXPECTED_REF=<ref> API_URL=https://<ref>.supabase.co \
+//                 PUBLISHABLE_KEY=... DB_URL=<dev session-pooler URL> node tests/api/api_authz.mjs
 //
-// Each check prints PASS/FAIL. Exit code 1 if any check fails.
-import { execFileSync } from 'node:child_process';
+// Remote mode never uses a service-role/secret key; see tests/lib/test-users.mjs. Everything the
+// run creates is tagged with the run id and left in place (audit_log is append-only); check Z1
+// confirms the database still holds only @example.test accounts.
+// Each check prints PASS/FAIL (or NOT RUN with the reason). Exit code 1 if any check fails.
 import { createHmac, randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
+import { TARGET, assertTarget, makeSql, createTestUser, runFootprint } from '../lib/test-users.mjs';
 
 const API = process.env.API_URL;
 const PUB = process.env.PUBLISHABLE_KEY || process.env.ANON_KEY;
 const SECRET = process.env.SECRET_KEY || process.env.SERVICE_ROLE_KEY;
 const DB = process.env.DB_URL;
-if (!API || !PUB || !SECRET || !DB) throw new Error('run: eval "$(supabase status -o env)" first');
-const host = new URL(API).hostname;
-if (!['127.0.0.1', 'localhost', '::1', 'kong'].includes(host)) {
-  throw new Error(`refusing to run against non-local API ${API}`);
-}
+if (!API || !PUB || !DB) throw new Error('API_URL, PUBLISHABLE_KEY and DB_URL are required (local: eval "$(supabase status -o env)")');
+assertTarget({ API, DB });
 const csvPath = process.argv.includes('--csv') ? process.argv[process.argv.indexOf('--csv') + 1] : null;
 
 const run = randomUUID().slice(0, 8);
 const results = [];
 let failed = 0;
-const sql = (q) => execFileSync('psql', [DB, '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', q], { encoding: 'utf8' }).trim();
+const sql = makeSql(DB);
+const notRun = [];
+function skip(id, operation, reason) { notRun.push({ id, operation, reason }); console.log(`NOT RUN ${id} ${operation} — ${reason}`); }
 
 async function http(method, path, { token, key = PUB, body, headers = {} } = {}) {
   const h = { ...headers };
@@ -46,18 +48,13 @@ function check(id, identity, operation, expected, actual, ok) {
 const rows = (r) => (Array.isArray(r.json) ? r.json.length : -1);
 
 // ---------------------------------------------------------------- identities (real GoTrue users)
-const ids = ['platform', 'organizer', 'scorekeeper', 'member', 'member2', 'otherorg', 'otherplayer', 'unrelated', 'unverified'];
+const ids = ['platform', 'organizer', 'scorekeeper', 'member', 'member2', 'otherorg', 'otherplayer', 'unrelated', 'unverified', 'racer1', 'racer2', 'racer3', 'racer4'];
 const users = {};
 for (const who of ids) {
   const email = `${who}-${run}@example.test`;
   const password = `T3st-${randomUUID()}`;   // random per run, never stored
-  const r = await http('POST', '/auth/v1/admin/users', {
-    key: SECRET, token: SECRET.startsWith('eyJ') ? SECRET : undefined,
-    headers: SECRET.startsWith('eyJ') ? {} : { Authorization: `Bearer ${SECRET}` },
-    body: { email, password, email_confirm: who !== 'unverified' },
-  });
-  if (r.status !== 200) throw new Error(`admin create ${who}: ${r.status} ${JSON.stringify(r.json)}`);
-  users[who] = { id: r.json.id, email, password };
+  const id = await createTestUser({ API, SECRET, sql }, { email, password, confirmed: who !== 'unverified' });
+  users[who] = { id, email, password };
 }
 async function signIn(who) {
   const r = await http('POST', '/auth/v1/token?grant_type=password', { body: { email: users[who].email, password: users[who].password } });
@@ -79,9 +76,10 @@ sql(`
   insert into public.league_admins (league_id, user_id, role) values
     ('${L1}', '${users.organizer.id}', 'owner'), ('${L1}', '${users.scorekeeper.id}', 'scorekeeper'), ('${L2}', '${users.otherorg.id}', 'owner');
   insert into public.players (id, user_id, display_name, slug) values
-    ${['member', 'member2', 'otherplayer', 'unrelated', 'unverified'].map((w) => `('${pid[w]}', '${users[w].id}', '${w}', '${w}-${run}')`).join(',')};
+    ${['member', 'member2', 'otherplayer', 'unrelated', 'unverified', 'racer1', 'racer2', 'racer3', 'racer4'].map((w) => `('${pid[w]}', '${users[w].id}', '${w}', '${w}-${run}')`).join(',')};
   insert into public.league_members (league_id, player_id) values
-    ('${L1}', '${pid.member}'), ('${L1}', '${pid.member2}'), ('${L1}', '${pid.unverified}'), ('${L2}', '${pid.otherplayer}');
+    ('${L1}', '${pid.member}'), ('${L1}', '${pid.member2}'), ('${L1}', '${pid.unverified}'), ('${L2}', '${pid.otherplayer}'),
+    ('${L1}', '${pid.racer1}'), ('${L1}', '${pid.racer2}'), ('${L1}', '${pid.racer3}'), ('${L1}', '${pid.racer4}');
   insert into public.player_private (player_id, phone) values ('${pid.member}', '+1 555 0100'), ('${pid.member2}', '+1 555 0101'), ('${pid.otherplayer}', '+1 555 0102');
   insert into public.play_sessions (id, league_id, title, starts_at, ends_at, status) values
     ('${S1}', '${L1}', 'API L1 session', now() + interval '3 days', now() + interval '3 days 2 hours', 'scheduled'),
@@ -94,11 +92,15 @@ const everyone = ['anon', 'unrelated', 'member', 'scorekeeper', 'organizer', 'ot
 // ---------------------------------------------------------------- A: transport / token checks
 {
   // Hosted Supabase answers 401 without an apikey. The local CLI gateway treats a missing key
-  // as anon, so locally we assert it gets nothing more than anon would (re-verified remotely).
+  // as anon, so locally we assert it gets nothing more than anon would.
   let r = await fetch(`${API}/rest/v1/leagues?select=id&id=eq.${L1}`);
   const noKeyRows = r.status === 200 ? (await r.json()).length : null;
-  check('A1', 'none', 'REST without apikey (local gateway: treated as anon)', '401, or 200 with 0 rows', `${r.status}/${noKeyRows}`,
-        r.status === 401 || (r.status === 200 && noKeyRows === 0));
+  if (TARGET === 'local') {
+    check('A1', 'none', 'REST without apikey (local gateway: treated as anon)', '401, or 200 with 0 rows', `${r.status}/${noKeyRows}`,
+          r.status === 401 || (r.status === 200 && noKeyRows === 0));
+  } else {
+    check('A1', 'none', 'REST without apikey (hosted gateway)', '401', r.status, r.status === 401);
+  }
   r = await http('GET', '/rest/v1/leagues?select=id', { token: 'not-a-jwt' });
   check('A2', 'garbage token', 'REST with malformed bearer token', '401', r.status, r.status === 401);
   const [h, p, s] = users.member.token.split('.');
@@ -110,9 +112,9 @@ const everyone = ['anon', 'unrelated', 'member', 'scorekeeper', 'organizer', 'ot
   const tampered = users.member.token.slice(0, -4) + (users.member.token.endsWith('AAAA') ? 'BBBB' : 'AAAA');
   r = await http('GET', '/rest/v1/leagues?select=id', { token: tampered });
   check('A4', 'tampered JWT', 'signature altered', '401', r.status, r.status === 401);
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
   if (process.env.JWT_SECRET) {
-    const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-    const now = Math.floor(Date.now() / 1000);
     const body = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: users.member.id, role: 'authenticated', aud: 'authenticated', iat: now - 7200, exp: now - 3600 })}`;
     const sig = createHmac('sha256', process.env.JWT_SECRET).update(body).digest('base64url');
     // Control: the same signing path with a future exp is accepted, so A5 fails only because of expiry.
@@ -121,11 +123,17 @@ const everyone = ['anon', 'unrelated', 'member', 'scorekeeper', 'organizer', 'ot
     check('A5a', 'control JWT', 'same signer, unexpired (control for A5)', '200', r.status, r.status === 200);
     r = await http('GET', '/rest/v1/leagues?select=id', { token: `${body}.${sig}` });
     check('A5', 'expired JWT', 'validly signed but expired token', '401', r.status, r.status === 401);
-    const body2 = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: users.member.id, role: 'service_role', iat: now, exp: now + 600 })}`;
-    const forgedRole = `${body2}.${createHmac('sha256', 'wrong-secret-wrong-secret-wrong-secret').update(body2).digest('base64url')}`;
-    r = await http('GET', '/rest/v1/audit_log?select=id', { token: forgedRole });
-    check('A6', 'forged service_role JWT', 'role escalation with wrong signing key', '401', r.status, r.status === 401);
+  } else {
+    skip('A5', 'validly signed but expired token', 'needs the project JWT signing secret, which is deliberately not given to tests on the hosted project; covered by the local suite');
   }
+  // A6 needs no real secret: a token signed with a wrong key must never grant service_role.
+  const body2 = `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: users.member.id, role: 'service_role', iat: now, exp: now + 600 })}`;
+  const forgedRole = `${body2}.${createHmac('sha256', 'wrong-secret-wrong-secret-wrong-secret').update(body2).digest('base64url')}`;
+  r = await http('GET', '/rest/v1/audit_log?select=id', { token: forgedRole });
+  check('A6', 'forged service_role JWT', 'role escalation with wrong signing key', '401', r.status, r.status === 401);
+  const noneAlg = `${enc({ alg: 'none', typ: 'JWT' })}.${enc({ sub: users.organizer.id, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 600 })}.`;
+  r = await http('GET', `/rest/v1/leagues?select=id&id=eq.${L1}`, { token: noneAlg });
+  check('A6b', 'unsigned JWT', 'alg=none token impersonating the organizer', '401', r.status, r.status === 401);
   r = await signIn('unverified');
   check('A7', 'unverified', 'password sign-in before email confirmation', '400 email_not_confirmed',
         `${r.status} ${r.json?.error_code ?? r.json?.msg ?? ''}`, r.status === 400 && /not.?confirmed/i.test(JSON.stringify(r.json)));
@@ -233,11 +241,56 @@ for (const who of everyone) {
   check('D9', who, 'insert match_games directly', '401/403', r.status, denied(r.status));
 }
 
+// ---------------------------------------------------------------- E: concurrency through the real API
+{
+  // E1: six L1 members race through PostgREST for a session with capacity 2.
+  const S3 = randomUUID();
+  sql(`insert into public.play_sessions (id, league_id, title, starts_at, ends_at, capacity, status) values
+       ('${S3}', '${L1}', 'API race', now() + interval '5 days', now() + interval '5 days 2 hours', 2, 'scheduled');`);
+  const racers = ['member', 'member2', 'racer1', 'racer2', 'racer3', 'racer4'];
+  const res = await Promise.all(racers.map((w) => http('POST', '/rest/v1/rpc/register_for_session', { token: T(w), body: { p_session_id: S3 } })));
+  const okCalls = res.filter((x) => ok2xx(x.status)).length;
+  const [reg, wait, distinct, maxpos] = sql(`select count(*) filter (where status = 'registered'), count(*) filter (where status = 'waitlisted'),
+      count(distinct waitlist_position), coalesce(max(waitlist_position), 0) from public.session_registrations where session_id = '${S3}'`).split('|').map(Number);
+  check('E1', '6 members', 'concurrent register_for_session, capacity 2', '2 registered, 4 waitlisted at positions 1-4',
+        `calls_ok=${okCalls} registered=${reg} waitlisted=${wait} positions=${distinct}/${maxpos}`,
+        okCalls === 6 && reg === 2 && wait === 4 && distinct === 4 && maxpos === 4);
+
+  // E2: for three matches, one opponent confirms while the other disputes at the same moment.
+  const M = [randomUUID(), randomUUID(), randomUUID()];
+  sql(M.map((m) => `insert into public.matches (id, league_id, format, status, scoring_rules) values
+       ('${m}', '${L1}', 'doubles', 'scheduled', '{"games_to_win":1,"points_to_win":11,"win_by":2,"max_points":null}');
+     insert into public.match_participants (match_id, player_id, side) values
+       ('${m}', '${pid.member}', 1), ('${m}', '${pid.member2}', 1), ('${m}', '${pid.racer1}', 2), ('${m}', '${pid.racer2}', 2);`).join('\n'));
+  let consistent = 0, finals = 0, disputes = 0;
+  for (const m of M) {
+    const sub = await http('POST', '/rest/v1/rpc/submit_match_score', { token: T('member'), body: { p_match_id: m, p_games: [{ s1: 11, s2: 7 }], p_idempotency_key: randomUUID() } });
+    const sid = sub.json;
+    await Promise.all([
+      http('POST', '/rest/v1/rpc/respond_to_score_submission', { token: T('racer1'), body: { p_submission_id: sid, p_decision: 'confirm' } }),
+      http('POST', '/rest/v1/rpc/respond_to_score_submission', { token: T('racer2'), body: { p_submission_id: sid, p_decision: 'dispute', p_reason: 'race' } }),
+    ]);
+    const [st, games] = sql(`select m.status, (select count(*) from public.match_games g where g.match_id = m.id) from public.matches m where m.id = '${m}'`).split('|');
+    if ((st === 'final' && games === '1') || (st === 'disputed' && games === '0')) consistent++;
+    if (st === 'final') finals++; if (st === 'disputed') disputes++;
+  }
+  check('E2', 'opponents', 'simultaneous confirm vs dispute through the API (3 matches)', 'every match final-with-games or disputed-without',
+        `consistent=${consistent}/3 final=${finals} disputed=${disputes}`, consistent === 3);
+}
+
+// ---------------------------------------------------------------- Z: footprint (fixtures stay; audit_log is append-only)
+{
+  const f = runFootprint(sql, run);
+  check('Z1', 'n/a', `run ${run} left only tagged fictional fixtures`, 'all accounts @example.test; run fixtures tagged',
+        `leagues=${f.leagues} users=${f.users} non_test_accounts=${f.nonTest}`, f.nonTest === 0 && f.users === ids.length && f.leagues >= 2);
+}
+
 // ---------------------------------------------------------------- report
 if (csvPath) {
   const esc = (v) => `"${String(v).replaceAll('"', '""')}"`;
   writeFileSync(csvPath, ['check_id,identity,operation,expected,actual,result', ...results.map((r) =>
-    [r.id, r.identity, r.operation, r.expected, r.actual, r.result].map(esc).join(','))].join('\n') + '\n');
+    [r.id, r.identity, r.operation, r.expected, r.actual, r.result].map(esc).join(',')),
+    ...notRun.map((n) => [n.id, 'n/a', n.operation, 'n/a', n.reason, 'NOT_RUN'].map(esc).join(','))].join('\n') + '\n');
 }
-console.log(`\nAPI AUTHORIZATION: ${results.length - failed} passed, ${failed} failed (of ${results.length})`);
+console.log(`\nAPI AUTHORIZATION (${TARGET}): ${results.length - failed} passed, ${failed} failed (of ${results.length}); ${notRun.length} not run`);
 process.exit(failed ? 1 : 0);

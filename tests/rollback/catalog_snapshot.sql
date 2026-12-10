@@ -28,7 +28,7 @@ insert into snap select 'enums', format('%s %s', t.typname, (select string_agg(e
 insert into snap select 'default_acl', format('%s %s %s', pg_get_userbyid(defaclrole), defaclobjtype, defaclacl) from pg_default_acl;
 insert into snap select 'extensions', extname || ' ' || extversion from pg_extension;
 \if :{?detail}
-select cat || ' | ' || line from snap order by cat, line;
+select cat || ' | ' || regexp_replace(line, '\s+', ' ', 'g') from snap order by cat, line;
 \else
 select c.cat || ' ' || md5(coalesce((select string_agg(line, E'\n' order by line) from snap s where s.cat = c.cat), ''))
 from (values ('functions'),('policies'),('relations'),('columns'),('constraints'),('triggers'),('indexes'),('enums'),('default_acl'),('extensions')) c(cat);
