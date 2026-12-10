@@ -26,9 +26,17 @@ if [[ -d tests/frontend-contract/node_modules ]]; then
   run frontend_contract_and_parity env PARITY_OUT="$OUT/parity.md" bash tests/frontend-contract/run.sh
 fi
 run advisors_security    $SB db advisors --type security --level info --fail-on info
-run secret_scan_repo       python3 tests/secret-scan/scan_frontend.py contract tests/api tests/frontend-contract/fixtures-001a supabase docs
+run secret_scan_repo       python3 tests/secret-scan/scan_frontend.py contract tests supabase docs scripts .github
+run readdy_prompts         python3 scripts/build-readdy-prompts.py --check
 run source_control_backup bash tests/source-control/snapshot_test.sh
 run rollback               env SUPABASE="$SB" bash tests/rollback/rollback_test.sh
+# BD-TUD-003: rehearse the exact remote deployment verification sequence on a fresh local database.
+run preflight_refusals     bash tests/remote/preflight_test.sh
+reset
+psql "$DB_URL" -qAtX -c "insert into private.environment (name) values ('local')" >/dev/null
+run remote_rehearsal_preseed  env TEST_TARGET=local TEST_OUT="$OUT/rehearsal-pre" SUPABASE="$SB" bash scripts/remote-verify.sh pre-seed
+bash scripts/seed-dev.sh local > "$OUT/rehearsal-seed.log" 2>&1 || echo "seed failed (see rehearsal-seed.log)"
+run remote_rehearsal_postseed env TEST_TARGET=local TEST_OUT="$OUT/rehearsal-post" SUPABASE="$SB" bash scripts/remote-verify.sh post-seed
 reset
 
 echo; echo "== Summary =="

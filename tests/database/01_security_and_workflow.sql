@@ -144,22 +144,24 @@ select set_config('request.jwt.claim.sub', :A, false);
 select public.admin_create_match(:'league_id', 'doubles',
   array[(select id from public.players where slug='bea'), (select id from public.players where slug='cal')],
   array[(select id from public.players where slug='dee'), (select id from public.players where slug='eli')]) as match_id \gset
+select set_config('tst.match', :'match_id', false);  -- scope later checks to this suite's match (DB may hold seed data)
 select set_config('request.jwt.claim.sub', :B, false);
 do $$ begin
-  begin perform public.submit_match_score((select id from public.matches limit 1), '[{"s1":11,"s2":10}]', gen_random_uuid()); raise exception 'T6a FAIL';
+  begin perform public.submit_match_score(current_setting('tst.match')::uuid, '[{"s1":11,"s2":10}]', gen_random_uuid()); raise exception 'T6a FAIL';
   exception when invalid_parameter_value then raise notice 'T6a win-by-2 enforced: PASS'; end;
-  begin insert into public.match_games values ((select id from public.matches limit 1), 1, 11, 0); raise exception 'T6b FAIL';
+  begin insert into public.match_games values (current_setting('tst.match')::uuid, 1, 11, 0); raise exception 'T6b FAIL';
   exception when insufficient_privilege then raise notice 'T6b direct score write blocked: PASS'; end;
 end $$;
 select public.submit_match_score(:'match_id', '[{"s1":11,"s2":7}]', '11111111-1111-1111-1111-111111111111') as sub_id \gset
+select set_config('tst.sub', :'sub_id', false);
 select public.submit_match_score(:'match_id', '[{"s1":11,"s2":7}]', '11111111-1111-1111-1111-111111111111');  -- idempotent
 do $$ begin
-  begin perform public.respond_to_score_submission((select id from public.score_submissions limit 1), 'confirm'); raise exception 'T6c FAIL';
+  begin perform public.respond_to_score_submission(current_setting('tst.sub')::uuid, 'confirm'); raise exception 'T6c FAIL';
   exception when insufficient_privilege then raise notice 'T6c submitter cannot self-confirm: PASS'; end;
 end $$;
 select set_config('request.jwt.claim.sub', :C, false);
 do $$ begin
-  begin perform public.respond_to_score_submission((select id from public.score_submissions limit 1), 'confirm'); raise exception 'T6d FAIL';
+  begin perform public.respond_to_score_submission(current_setting('tst.sub')::uuid, 'confirm'); raise exception 'T6d FAIL';
   exception when insufficient_privilege then raise notice 'T6d teammate cannot confirm: PASS'; end;
 end $$;
 select set_config('request.jwt.claim.sub', :D, false);
@@ -177,14 +179,14 @@ reset role; set role authenticated;
 -- ---------- T7: admin correction requires reason and is audited ----------
 select set_config('request.jwt.claim.sub', :A, false);
 do $$ begin
-  begin perform public.admin_record_match_score((select id from public.matches limit 1), '[{"s1":7,"s2":11}]', '', gen_random_uuid()); raise exception 'T7a FAIL';
+  begin perform public.admin_record_match_score(current_setting('tst.match')::uuid, '[{"s1":7,"s2":11}]', '', gen_random_uuid()); raise exception 'T7a FAIL';
   exception when invalid_parameter_value then raise notice 'T7a correction needs reason: PASS'; end;
 end $$;
 select public.admin_record_match_score(:'match_id', '[{"s1":7,"s2":11}]', 'Scores were entered backwards', gen_random_uuid());
 reset role;
 do $$ declare n int; v int; begin
   select count(*) into n from public.audit_log where action = 'match.admin_correct';
-  select winner_side into v from public.matches;
+  select winner_side into v from public.matches where id = current_setting('tst.match')::uuid;
   if n <> 1 or v <> 2 then raise exception 'T7 FAIL audit=% winner=%', n, v; end if;
   begin update public.audit_log set reason = 'x'; raise exception 'T7c FAIL';
   exception when raise_exception then null; end;

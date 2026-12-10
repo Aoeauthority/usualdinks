@@ -1,0 +1,689 @@
+columns | admin_invitations.accepted_at timestamp with time zone nn=f def= acl={authenticated=r/postgres}
+columns | admin_invitations.accepted_by uuid nn=f def= acl=
+columns | admin_invitations.created_at timestamp with time zone nn=t def=now() acl={authenticated=r/postgres}
+columns | admin_invitations.email citext nn=t def= acl={authenticated=r/postgres}
+columns | admin_invitations.expires_at timestamp with time zone nn=t def=(now() + '7 days'::interval) acl={authenticated=r/postgres}
+columns | admin_invitations.id uuid nn=t def=gen_random_uuid() acl={authenticated=r/postgres}
+columns | admin_invitations.invite_type text nn=t def='admin'::text acl={authenticated=r/postgres}
+columns | admin_invitations.invited_by uuid nn=t def= acl={authenticated=r/postgres}
+columns | admin_invitations.league_id uuid nn=t def= acl={authenticated=r/postgres}
+columns | admin_invitations.revoked_at timestamp with time zone nn=f def= acl={authenticated=r/postgres}
+columns | admin_invitations.role league_role nn=f def= acl={authenticated=r/postgres}
+columns | admin_invitations.token_hash bytea nn=t def= acl=
+columns | audit_log.action text nn=t def= acl=
+columns | audit_log.actor_user_id uuid nn=f def= acl=
+columns | audit_log.after_data jsonb nn=f def= acl=
+columns | audit_log.before_data jsonb nn=f def= acl=
+columns | audit_log.entity_id uuid nn=f def= acl=
+columns | audit_log.entity_type text nn=t def= acl=
+columns | audit_log.id bigint nn=t def= acl=
+columns | audit_log.league_id uuid nn=f def= acl=
+columns | audit_log.occurred_at timestamp with time zone nn=t def=now() acl=
+columns | audit_log.reason text nn=f def= acl=
+columns | courts.created_at timestamp with time zone nn=t def=now() acl=
+columns | courts.id uuid nn=t def=gen_random_uuid() acl=
+columns | courts.is_indoor boolean nn=t def=false acl={authenticated=w/postgres}
+columns | courts.label text nn=t def= acl={authenticated=w/postgres}
+columns | courts.status record_status nn=t def='active'::record_status acl={authenticated=w/postgres}
+columns | courts.surface text nn=f def= acl={authenticated=w/postgres}
+columns | courts.venue_id uuid nn=t def= acl=
+columns | divisions.created_at timestamp with time zone nn=t def=now() acl=
+columns | divisions.format match_format nn=t def='doubles'::match_format acl={authenticated=w/postgres}
+columns | divisions.id uuid nn=t def=gen_random_uuid() acl=
+columns | divisions.name text nn=t def= acl={authenticated=w/postgres}
+columns | divisions.season_id uuid nn=t def= acl=
+columns | divisions.skill_max numeric(2,1) nn=f def= acl={authenticated=w/postgres}
+columns | divisions.skill_min numeric(2,1) nn=f def= acl={authenticated=w/postgres}
+columns | divisions.sort_order smallint nn=t def=0 acl={authenticated=w/postgres}
+columns | environment.name text nn=t def= acl=
+columns | environment.project_ref text nn=f def= acl=
+columns | environment.set_at timestamp with time zone nn=t def=now() acl=
+columns | environment.singleton boolean nn=t def=true acl=
+columns | league_admins.granted_at timestamp with time zone nn=t def=now() acl=
+columns | league_admins.granted_by uuid nn=f def= acl=
+columns | league_admins.league_id uuid nn=t def= acl=
+columns | league_admins.role league_role nn=t def= acl=
+columns | league_admins.user_id uuid nn=t def= acl=
+columns | league_members.joined_at timestamp with time zone nn=t def=now() acl=
+columns | league_members.league_id uuid nn=t def= acl=
+columns | league_members.member_type text nn=t def='member'::text acl=
+columns | league_members.player_id uuid nn=t def= acl=
+columns | league_members.status record_status nn=t def='active'::record_status acl=
+columns | leagues.created_at timestamp with time zone nn=t def=now() acl={anon=r/postgres,authenticated=r/postgres}
+columns | leagues.created_by uuid nn=f def= acl=
+columns | leagues.default_scoring_rules jsonb nn=t def='{"win_by": 2, "max_points": null, "games_to_win": 1, "points_to_win": 11}'::jsonb acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.description text nn=f def= acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.id uuid nn=t def=gen_random_uuid() acl={anon=r/postgres,authenticated=r/postgres}
+columns | leagues.name text nn=t def= acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.self_join_enabled boolean nn=t def=false acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.slug citext nn=t def= acl={anon=r/postgres,authenticated=r/postgres}
+columns | leagues.standings_min_games smallint nn=t def=3 acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.status record_status nn=t def='active'::record_status acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.timezone text nn=t def= acl={anon=r/postgres,authenticated=rw/postgres}
+columns | leagues.updated_at timestamp with time zone nn=t def=now() acl=
+columns | leagues.visibility text nn=t def='members'::text acl={anon=r/postgres,authenticated=rw/postgres}
+columns | match_games.game_number smallint nn=t def= acl=
+columns | match_games.match_id uuid nn=t def= acl=
+columns | match_games.side1_points smallint nn=t def= acl=
+columns | match_games.side2_points smallint nn=t def= acl=
+columns | match_participants.match_id uuid nn=t def= acl=
+columns | match_participants.player_id uuid nn=t def= acl=
+columns | match_participants.side smallint nn=t def= acl=
+columns | match_participants.team_id uuid nn=f def= acl=
+columns | matches.counts_for_standings boolean nn=t def=true acl=
+columns | matches.court_id uuid nn=f def= acl=
+columns | matches.created_at timestamp with time zone nn=t def=now() acl=
+columns | matches.created_by uuid nn=f def= acl=
+columns | matches.division_id uuid nn=f def= acl=
+columns | matches.finalized_at timestamp with time zone nn=f def= acl=
+columns | matches.finalized_by uuid nn=f def= acl=
+columns | matches.format match_format nn=t def= acl=
+columns | matches.id uuid nn=t def=gen_random_uuid() acl=
+columns | matches.league_id uuid nn=t def= acl=
+columns | matches.round_number smallint nn=f def= acl=
+columns | matches.scheduled_at timestamp with time zone nn=f def= acl=
+columns | matches.scoring_rules jsonb nn=t def= acl=
+columns | matches.season_id uuid nn=f def= acl=
+columns | matches.session_id uuid nn=f def= acl=
+columns | matches.status match_status nn=t def='scheduled'::match_status acl=
+columns | matches.updated_at timestamp with time zone nn=t def=now() acl=
+columns | matches.version integer nn=t def=1 acl=
+columns | matches.winner_side smallint nn=f def= acl=
+columns | notifications.body text nn=f def= acl=
+columns | notifications.created_at timestamp with time zone nn=t def=now() acl=
+columns | notifications.data jsonb nn=t def='{}'::jsonb acl=
+columns | notifications.email_status text nn=t def='not_requested'::text acl=
+columns | notifications.id uuid nn=t def=gen_random_uuid() acl=
+columns | notifications.link_path text nn=f def= acl=
+columns | notifications.read_at timestamp with time zone nn=f def= acl={authenticated=w/postgres}
+columns | notifications.title text nn=t def= acl=
+columns | notifications.type text nn=t def= acl=
+columns | notifications.user_id uuid nn=t def= acl=
+columns | platform_admins.granted_at timestamp with time zone nn=t def=now() acl=
+columns | platform_admins.granted_by uuid nn=f def= acl=
+columns | platform_admins.note text nn=f def= acl=
+columns | platform_admins.user_id uuid nn=t def= acl=
+columns | play_sessions.cancel_cutoff_at timestamp with time zone nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.cancelled_reason text nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.capacity integer nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.created_at timestamp with time zone nn=t def=now() acl=
+columns | play_sessions.created_by uuid nn=f def= acl=
+columns | play_sessions.description text nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.division_id uuid nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.ends_at timestamp with time zone nn=t def= acl={authenticated=w/postgres}
+columns | play_sessions.format match_format nn=t def='doubles'::match_format acl={authenticated=w/postgres}
+columns | play_sessions.id uuid nn=t def=gen_random_uuid() acl=
+columns | play_sessions.league_id uuid nn=t def= acl=
+columns | play_sessions.planned_rounds smallint nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.play_style text nn=t def='rotating_partners'::text acl={authenticated=w/postgres}
+columns | play_sessions.registration_closes_at timestamp with time zone nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.registration_opens_at timestamp with time zone nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.season_id uuid nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.start_time_tbd boolean nn=t def=false acl={authenticated=w/postgres}
+columns | play_sessions.starts_at timestamp with time zone nn=t def= acl={authenticated=w/postgres}
+columns | play_sessions.status session_status nn=t def='draft'::session_status acl={authenticated=w/postgres}
+columns | play_sessions.title text nn=t def= acl={authenticated=w/postgres}
+columns | play_sessions.updated_at timestamp with time zone nn=t def=now() acl=
+columns | play_sessions.venue_id uuid nn=f def= acl={authenticated=w/postgres}
+columns | play_sessions.waitlist_enabled boolean nn=t def=true acl={authenticated=w/postgres}
+columns | player_preferences.email_court_assignments boolean nn=t def=true acl=
+columns | player_preferences.email_results_posted boolean nn=t def=false acl=
+columns | player_preferences.email_score_requests boolean nn=t def=true acl=
+columns | player_preferences.email_session_reminders boolean nn=t def=true acl=
+columns | player_preferences.email_waitlist_updates boolean nn=t def=true acl=
+columns | player_preferences.player_id uuid nn=t def= acl=
+columns | player_preferences.preferred_format match_format nn=f def= acl=
+columns | player_preferences.show_stats_publicly boolean nn=t def=true acl=
+columns | player_preferences.updated_at timestamp with time zone nn=t def=now() acl=
+columns | player_private.emergency_contact_name text nn=f def= acl=
+columns | player_private.emergency_contact_phone text nn=f def= acl=
+columns | player_private.phone text nn=f def= acl=
+columns | player_private.player_id uuid nn=t def= acl=
+columns | player_private.updated_at timestamp with time zone nn=t def=now() acl=
+columns | players.avatar_url text nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.bio text nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.created_at timestamp with time zone nn=t def=now() acl={anon=r/postgres,authenticated=r/postgres}
+columns | players.created_by uuid nn=f def= acl=
+columns | players.display_name text nn=t def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.dominant_hand text nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.home_city text nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.id uuid nn=t def=gen_random_uuid() acl={anon=r/postgres,authenticated=r/postgres}
+columns | players.is_directory_visible boolean nn=t def=true acl={authenticated=arw/postgres}
+columns | players.nickname text nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.self_rated_skill numeric(2,1) nn=f def= acl={anon=r/postgres,authenticated=arw/postgres}
+columns | players.slug citext nn=t def= acl={anon=r/postgres,authenticated=ar/postgres}
+columns | players.status record_status nn=t def='active'::record_status acl={authenticated=r/postgres}
+columns | players.updated_at timestamp with time zone nn=t def=now() acl=
+columns | players.user_id uuid nn=f def= acl=
+columns | rate_limits.action text nn=t def= acl=
+columns | rate_limits.hits integer nn=t def=0 acl=
+columns | rate_limits.user_id uuid nn=t def= acl=
+columns | rate_limits.window_start timestamp with time zone nn=t def= acl=
+columns | score_confirmations.created_at timestamp with time zone nn=t def=now() acl=
+columns | score_confirmations.decision confirmation_decision nn=t def= acl=
+columns | score_confirmations.id uuid nn=t def=gen_random_uuid() acl=
+columns | score_confirmations.player_id uuid nn=t def= acl=
+columns | score_confirmations.reason text nn=f def= acl=
+columns | score_confirmations.submission_id uuid nn=t def= acl=
+columns | score_submissions.admin_reason text nn=f def= acl={authenticated=r/postgres}
+columns | score_submissions.created_at timestamp with time zone nn=t def=now() acl={authenticated=r/postgres}
+columns | score_submissions.games jsonb nn=t def= acl={authenticated=r/postgres}
+columns | score_submissions.id uuid nn=t def=gen_random_uuid() acl={authenticated=r/postgres}
+columns | score_submissions.idempotency_key uuid nn=t def= acl=
+columns | score_submissions.match_id uuid nn=t def= acl={authenticated=r/postgres}
+columns | score_submissions.resolved_at timestamp with time zone nn=f def= acl={authenticated=r/postgres}
+columns | score_submissions.status submission_status nn=t def= acl={authenticated=r/postgres}
+columns | score_submissions.submitted_by_player uuid nn=f def= acl={authenticated=r/postgres}
+columns | score_submissions.submitted_by_user uuid nn=t def= acl=
+columns | score_submissions.submitted_side smallint nn=f def= acl={authenticated=r/postgres}
+columns | seasons.created_at timestamp with time zone nn=t def=now() acl=
+columns | seasons.ends_on date nn=t def= acl={authenticated=w/postgres}
+columns | seasons.id uuid nn=t def=gen_random_uuid() acl=
+columns | seasons.league_id uuid nn=t def= acl=
+columns | seasons.name text nn=t def= acl={authenticated=w/postgres}
+columns | seasons.scoring_rules jsonb nn=f def= acl={authenticated=w/postgres}
+columns | seasons.slug citext nn=t def= acl={authenticated=w/postgres}
+columns | seasons.starts_on date nn=t def= acl={authenticated=w/postgres}
+columns | seasons.status season_status nn=t def='draft'::season_status acl={authenticated=w/postgres}
+columns | seasons.updated_at timestamp with time zone nn=t def=now() acl=
+columns | session_courts.court_id uuid nn=t def= acl=
+columns | session_courts.session_id uuid nn=t def= acl=
+columns | session_registrations.attendance attendance_status nn=t def='unknown'::attendance_status acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.cancelled_at timestamp with time zone nn=f def= acl=
+columns | session_registrations.checked_in_at timestamp with time zone nn=f def= acl=
+columns | session_registrations.id uuid nn=t def=gen_random_uuid() acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.late_cancel boolean nn=t def=false acl=
+columns | session_registrations.player_id uuid nn=t def= acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.promoted_at timestamp with time zone nn=f def= acl=
+columns | session_registrations.registered_at timestamp with time zone nn=t def=now() acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.session_id uuid nn=t def= acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.status registration_status nn=t def= acl={anon=r/postgres,authenticated=r/postgres}
+columns | session_registrations.updated_at timestamp with time zone nn=t def=now() acl=
+columns | session_registrations.waitlist_position integer nn=f def= acl={anon=r/postgres,authenticated=r/postgres}
+columns | team_members.player_id uuid nn=t def= acl=
+columns | team_members.team_id uuid nn=t def= acl=
+columns | teams.created_at timestamp with time zone nn=t def=now() acl=
+columns | teams.division_id uuid nn=f def= acl={authenticated=w/postgres}
+columns | teams.id uuid nn=t def=gen_random_uuid() acl=
+columns | teams.name text nn=t def= acl={authenticated=w/postgres}
+columns | teams.season_id uuid nn=t def= acl=
+columns | v_head_to_head.last_played_at timestamp with time zone nn=f def= acl=
+columns | v_head_to_head.losses integer nn=f def= acl=
+columns | v_head_to_head.opponent_id uuid nn=f def= acl=
+columns | v_head_to_head.played integer nn=f def= acl=
+columns | v_head_to_head.player_id uuid nn=f def= acl=
+columns | v_head_to_head.wins integer nn=f def= acl=
+columns | v_partnership_stats.last_played_at timestamp with time zone nn=f def= acl=
+columns | v_partnership_stats.losses integer nn=f def= acl=
+columns | v_partnership_stats.partner_id uuid nn=f def= acl=
+columns | v_partnership_stats.played integer nn=f def= acl=
+columns | v_partnership_stats.player_id uuid nn=f def= acl=
+columns | v_partnership_stats.point_diff integer nn=f def= acl=
+columns | v_partnership_stats.wins integer nn=f def= acl=
+columns | v_player_match_results.division_id uuid nn=f def= acl=
+columns | v_player_match_results.finalized_at timestamp with time zone nn=f def= acl=
+columns | v_player_match_results.format match_format nn=f def= acl=
+columns | v_player_match_results.games_lost integer nn=f def= acl=
+columns | v_player_match_results.games_won integer nn=f def= acl=
+columns | v_player_match_results.league_id uuid nn=f def= acl=
+columns | v_player_match_results.match_id uuid nn=f def= acl=
+columns | v_player_match_results.player_id uuid nn=f def= acl=
+columns | v_player_match_results.points_against integer nn=f def= acl=
+columns | v_player_match_results.points_for integer nn=f def= acl=
+columns | v_player_match_results.season_id uuid nn=f def= acl=
+columns | v_player_match_results.session_id uuid nn=f def= acl=
+columns | v_player_match_results.side smallint nn=f def= acl=
+columns | v_player_match_results.won boolean nn=f def= acl=
+columns | v_player_stats.format match_format nn=f def= acl=
+columns | v_player_stats.games_lost integer nn=f def= acl=
+columns | v_player_stats.games_won integer nn=f def= acl=
+columns | v_player_stats.last_played_at timestamp with time zone nn=f def= acl=
+columns | v_player_stats.losses integer nn=f def= acl=
+columns | v_player_stats.played integer nn=f def= acl=
+columns | v_player_stats.player_id uuid nn=f def= acl=
+columns | v_player_stats.points_against integer nn=f def= acl=
+columns | v_player_stats.points_for integer nn=f def= acl=
+columns | v_player_stats.win_pct numeric nn=f def= acl=
+columns | v_player_stats.wins integer nn=f def= acl=
+columns | v_season_standings.avg_diff numeric nn=f def= acl=
+columns | v_season_standings.division_id uuid nn=f def= acl=
+columns | v_season_standings.eligible boolean nn=f def= acl=
+columns | v_season_standings.losses integer nn=f def= acl=
+columns | v_season_standings.played integer nn=f def= acl=
+columns | v_season_standings.player_id uuid nn=f def= acl=
+columns | v_season_standings.point_diff integer nn=f def= acl=
+columns | v_season_standings.points_against integer nn=f def= acl=
+columns | v_season_standings.points_for integer nn=f def= acl=
+columns | v_season_standings.rank bigint nn=f def= acl=
+columns | v_season_standings.season_id uuid nn=f def= acl=
+columns | v_season_standings.win_pct numeric nn=f def= acl=
+columns | v_season_standings.wins integer nn=f def= acl=
+columns | venues.address text nn=f def= acl={authenticated=w/postgres}
+columns | venues.city text nn=f def= acl={authenticated=w/postgres}
+columns | venues.created_at timestamp with time zone nn=t def=now() acl=
+columns | venues.id uuid nn=t def=gen_random_uuid() acl=
+columns | venues.league_id uuid nn=t def= acl=
+columns | venues.maps_url text nn=f def= acl={authenticated=w/postgres}
+columns | venues.name text nn=t def= acl={authenticated=w/postgres}
+columns | venues.notes text nn=f def= acl={authenticated=w/postgres}
+columns | venues.postal_code text nn=f def= acl={authenticated=w/postgres}
+columns | venues.region text nn=f def= acl={authenticated=w/postgres}
+columns | venues.status record_status nn=t def='active'::record_status acl={authenticated=w/postgres}
+columns | venues.updated_at timestamp with time zone nn=t def=now() acl=
+constraints | admin_invitations.admin_invitations_accepted_by_fkey FOREIGN KEY (accepted_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | admin_invitations.admin_invitations_invite_type_check CHECK ((invite_type = ANY (ARRAY['admin'::text, 'member'::text])))
+constraints | admin_invitations.admin_invitations_invited_by_fkey FOREIGN KEY (invited_by) REFERENCES auth.users(id) ON DELETE CASCADE
+constraints | admin_invitations.admin_invitations_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | admin_invitations.admin_invitations_pkey PRIMARY KEY (id)
+constraints | admin_invitations.admin_invitations_role_check CHECK ((role <> 'owner'::league_role))
+constraints | admin_invitations.admin_invitations_role_matches_type CHECK ((((invite_type = 'member'::text) AND (role IS NULL)) OR ((invite_type = 'admin'::text) AND (role IS NOT NULL))))
+constraints | admin_invitations.admin_invitations_token_hash_key UNIQUE (token_hash)
+constraints | audit_log.audit_log_action_check CHECK ((action ~ '^[a-z_]+\.[a-z_]+$'::text))
+constraints | audit_log.audit_log_actor_user_id_fkey FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | audit_log.audit_log_league_fk FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE SET NULL
+constraints | audit_log.audit_log_pkey PRIMARY KEY (id)
+constraints | audit_log.audit_log_reason_check CHECK ((char_length(reason) <= 1000))
+constraints | courts.courts_label_check CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 40)))
+constraints | courts.courts_pkey PRIMARY KEY (id)
+constraints | courts.courts_surface_check CHECK ((char_length(surface) <= 40))
+constraints | courts.courts_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES venues(id) ON DELETE CASCADE
+constraints | courts.courts_venue_id_label_key UNIQUE (venue_id, label)
+constraints | divisions.divisions_check CHECK (((skill_min IS NULL) OR (skill_max IS NULL) OR (skill_max >= skill_min)))
+constraints | divisions.divisions_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraints | divisions.divisions_pkey PRIMARY KEY (id)
+constraints | divisions.divisions_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE
+constraints | divisions.divisions_season_id_name_key UNIQUE (season_id, name)
+constraints | divisions.divisions_skill_max_check CHECK (((skill_max >= 1.0) AND (skill_max <= 6.0)))
+constraints | divisions.divisions_skill_min_check CHECK (((skill_min >= 1.0) AND (skill_min <= 6.0)))
+constraints | environment.environment_check CHECK (((name = 'local'::text) OR (project_ref IS NOT NULL)))
+constraints | environment.environment_name_check CHECK ((name = ANY (ARRAY['local'::text, 'development'::text, 'production'::text])))
+constraints | environment.environment_pkey PRIMARY KEY (singleton)
+constraints | environment.environment_project_ref_check CHECK ((project_ref ~ '^[a-z0-9]{20}$'::text))
+constraints | environment.environment_singleton_check CHECK (singleton)
+constraints | league_admins.league_admins_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | league_admins.league_admins_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | league_admins.league_admins_pkey PRIMARY KEY (league_id, user_id)
+constraints | league_admins.league_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraints | league_members.league_members_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | league_members.league_members_member_type_check CHECK ((member_type = ANY (ARRAY['member'::text, 'guest'::text])))
+constraints | league_members.league_members_pkey PRIMARY KEY (league_id, player_id)
+constraints | league_members.league_members_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | leagues.leagues_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | leagues.leagues_description_check CHECK ((char_length(description) <= 2000))
+constraints | leagues.leagues_name_check CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 80)))
+constraints | leagues.leagues_pkey PRIMARY KEY (id)
+constraints | leagues.leagues_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::citext))
+constraints | leagues.leagues_slug_key UNIQUE (slug)
+constraints | leagues.leagues_standings_min_games_check CHECK (((standings_min_games >= 0) AND (standings_min_games <= 50)))
+constraints | leagues.leagues_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members'::text])))
+constraints | match_games.match_games_check CHECK ((side1_points <> side2_points))
+constraints | match_games.match_games_game_number_check CHECK (((game_number >= 1) AND (game_number <= 5)))
+constraints | match_games.match_games_match_id_fkey FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+constraints | match_games.match_games_pkey PRIMARY KEY (match_id, game_number)
+constraints | match_games.match_games_side1_points_check CHECK (((side1_points >= 0) AND (side1_points <= 99)))
+constraints | match_games.match_games_side2_points_check CHECK (((side2_points >= 0) AND (side2_points <= 99)))
+constraints | match_participants.match_participants_match_id_fkey FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+constraints | match_participants.match_participants_pkey PRIMARY KEY (match_id, player_id)
+constraints | match_participants.match_participants_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE RESTRICT
+constraints | match_participants.match_participants_side_check CHECK ((side = ANY (ARRAY[1, 2])))
+constraints | match_participants.match_participants_team_id_fkey FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL
+constraints | matches.matches_check CHECK (((status = 'final'::match_status) = ((winner_side IS NOT NULL) AND (finalized_at IS NOT NULL))))
+constraints | matches.matches_court_id_fkey FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE SET NULL
+constraints | matches.matches_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | matches.matches_division_id_fkey FOREIGN KEY (division_id) REFERENCES divisions(id) ON DELETE SET NULL
+constraints | matches.matches_finalized_by_fkey FOREIGN KEY (finalized_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | matches.matches_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | matches.matches_pkey PRIMARY KEY (id)
+constraints | matches.matches_round_number_check CHECK ((round_number > 0))
+constraints | matches.matches_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE SET NULL
+constraints | matches.matches_session_id_fkey FOREIGN KEY (session_id) REFERENCES play_sessions(id) ON DELETE SET NULL
+constraints | matches.matches_winner_side_check CHECK ((winner_side = ANY (ARRAY[1, 2])))
+constraints | notifications.notifications_body_check CHECK ((char_length(body) <= 1000))
+constraints | notifications.notifications_email_status_check CHECK ((email_status = ANY (ARRAY['not_requested'::text, 'queued'::text, 'sent'::text, 'failed'::text, 'suppressed'::text])))
+constraints | notifications.notifications_link_path_check CHECK (((link_path IS NULL) OR (link_path ~ '^/[A-Za-z0-9/_?=&.-]*$'::text)))
+constraints | notifications.notifications_pkey PRIMARY KEY (id)
+constraints | notifications.notifications_title_check CHECK ((char_length(title) <= 120))
+constraints | notifications.notifications_type_check CHECK ((type = ANY (ARRAY['waitlist_promoted'::text, 'session_cancelled'::text, 'session_reminder'::text, 'score_confirmation_requested'::text, 'score_confirmed'::text, 'score_disputed'::text, 'score_corrected'::text, 'court_assignments_published'::text, 'results_posted'::text, 'admin_invitation'::text, 'general'::text])))
+constraints | notifications.notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraints | platform_admins.platform_admins_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | platform_admins.platform_admins_note_check CHECK ((char_length(note) <= 500))
+constraints | platform_admins.platform_admins_pkey PRIMARY KEY (user_id)
+constraints | platform_admins.platform_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraints | play_sessions.play_sessions_cancelled_reason_check CHECK ((char_length(cancelled_reason) <= 500))
+constraints | play_sessions.play_sessions_capacity_check CHECK (((capacity >= 1) AND (capacity <= 256)))
+constraints | play_sessions.play_sessions_check CHECK ((ends_at > starts_at))
+constraints | play_sessions.play_sessions_check1 CHECK (((registration_closes_at IS NULL) OR (registration_opens_at IS NULL) OR (registration_closes_at > registration_opens_at)))
+constraints | play_sessions.play_sessions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | play_sessions.play_sessions_description_check CHECK ((char_length(description) <= 2000))
+constraints | play_sessions.play_sessions_division_id_fkey FOREIGN KEY (division_id) REFERENCES divisions(id) ON DELETE SET NULL
+constraints | play_sessions.play_sessions_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | play_sessions.play_sessions_pkey PRIMARY KEY (id)
+constraints | play_sessions.play_sessions_planned_rounds_check CHECK (((planned_rounds >= 1) AND (planned_rounds <= 30)))
+constraints | play_sessions.play_sessions_play_style_check CHECK ((play_style = ANY (ARRAY['rotating_partners'::text, 'fixed_partners'::text, 'round_robin'::text, 'open_play'::text])))
+constraints | play_sessions.play_sessions_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE SET NULL
+constraints | play_sessions.play_sessions_title_check CHECK (((char_length(btrim(title)) >= 2) AND (char_length(btrim(title)) <= 100)))
+constraints | play_sessions.play_sessions_venue_id_fkey FOREIGN KEY (venue_id) REFERENCES venues(id) ON DELETE SET NULL
+constraints | player_preferences.player_preferences_pkey PRIMARY KEY (player_id)
+constraints | player_preferences.player_preferences_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | player_private.player_private_emergency_contact_name_check CHECK ((char_length(emergency_contact_name) <= 80))
+constraints | player_private.player_private_emergency_contact_phone_check CHECK (((emergency_contact_phone IS NULL) OR (emergency_contact_phone ~ '^\+?[0-9 ()-]{7,20}$'::text)))
+constraints | player_private.player_private_phone_check CHECK (((phone IS NULL) OR (phone ~ '^\+?[0-9 ()-]{7,20}$'::text)))
+constraints | player_private.player_private_pkey PRIMARY KEY (player_id)
+constraints | player_private.player_private_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | players.players_avatar_url_check CHECK (((avatar_url IS NULL) OR (avatar_url ~ '^https://'::text)))
+constraints | players.players_bio_check CHECK ((char_length(bio) <= 500))
+constraints | players.players_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | players.players_display_name_check CHECK (((char_length(btrim(display_name)) >= 2) AND (char_length(btrim(display_name)) <= 60)))
+constraints | players.players_dominant_hand_check CHECK ((dominant_hand = ANY (ARRAY['right'::text, 'left'::text, 'ambidextrous'::text])))
+constraints | players.players_home_city_check CHECK ((char_length(home_city) <= 80))
+constraints | players.players_nickname_check CHECK ((char_length(nickname) <= 40))
+constraints | players.players_pkey PRIMARY KEY (id)
+constraints | players.players_self_rated_skill_check CHECK (((self_rated_skill >= 1.0) AND (self_rated_skill <= 6.0)))
+constraints | players.players_slug_check CHECK (((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::citext) AND (char_length((slug)::text) <= 60)))
+constraints | players.players_slug_key UNIQUE (slug)
+constraints | players.players_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE SET NULL
+constraints | players.players_user_id_key UNIQUE (user_id)
+constraints | rate_limits.rate_limits_pkey PRIMARY KEY (user_id, action, window_start)
+constraints | score_confirmations.score_confirmations_pkey PRIMARY KEY (id)
+constraints | score_confirmations.score_confirmations_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | score_confirmations.score_confirmations_reason_check CHECK ((char_length(reason) <= 500))
+constraints | score_confirmations.score_confirmations_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES score_submissions(id) ON DELETE CASCADE
+constraints | score_confirmations.score_confirmations_submission_id_player_id_key UNIQUE (submission_id, player_id)
+constraints | score_submissions.score_submissions_admin_reason_check CHECK ((char_length(admin_reason) <= 1000))
+constraints | score_submissions.score_submissions_match_id_fkey FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE
+constraints | score_submissions.score_submissions_pkey PRIMARY KEY (id)
+constraints | score_submissions.score_submissions_submitted_by_player_fkey FOREIGN KEY (submitted_by_player) REFERENCES players(id) ON DELETE SET NULL
+constraints | score_submissions.score_submissions_submitted_by_user_fkey FOREIGN KEY (submitted_by_user) REFERENCES auth.users(id) ON DELETE RESTRICT
+constraints | score_submissions.score_submissions_submitted_by_user_idempotency_key_key UNIQUE (submitted_by_user, idempotency_key)
+constraints | score_submissions.score_submissions_submitted_side_check CHECK ((submitted_side = ANY (ARRAY[1, 2])))
+constraints | seasons.seasons_check CHECK ((ends_on >= starts_on))
+constraints | seasons.seasons_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | seasons.seasons_league_id_slug_key UNIQUE (league_id, slug)
+constraints | seasons.seasons_name_check CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 80)))
+constraints | seasons.seasons_pkey PRIMARY KEY (id)
+constraints | seasons.seasons_slug_check CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::citext))
+constraints | session_courts.session_courts_court_id_fkey FOREIGN KEY (court_id) REFERENCES courts(id) ON DELETE RESTRICT
+constraints | session_courts.session_courts_pkey PRIMARY KEY (session_id, court_id)
+constraints | session_courts.session_courts_session_id_fkey FOREIGN KEY (session_id) REFERENCES play_sessions(id) ON DELETE CASCADE
+constraints | session_registrations.session_registrations_check CHECK (((status = 'waitlisted'::registration_status) = (waitlist_position IS NOT NULL)))
+constraints | session_registrations.session_registrations_pkey PRIMARY KEY (id)
+constraints | session_registrations.session_registrations_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | session_registrations.session_registrations_session_id_fkey FOREIGN KEY (session_id) REFERENCES play_sessions(id) ON DELETE CASCADE
+constraints | session_registrations.session_registrations_session_id_player_id_key UNIQUE (session_id, player_id)
+constraints | session_registrations.session_registrations_waitlist_position_check CHECK ((waitlist_position > 0))
+constraints | team_members.team_members_pkey PRIMARY KEY (team_id, player_id)
+constraints | team_members.team_members_player_id_fkey FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+constraints | team_members.team_members_team_id_fkey FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+constraints | teams.teams_division_id_fkey FOREIGN KEY (division_id) REFERENCES divisions(id) ON DELETE SET NULL
+constraints | teams.teams_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraints | teams.teams_pkey PRIMARY KEY (id)
+constraints | teams.teams_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE
+constraints | teams.teams_season_id_name_key UNIQUE (season_id, name)
+constraints | venues.venues_address_check CHECK ((char_length(address) <= 200))
+constraints | venues.venues_city_check CHECK ((char_length(city) <= 80))
+constraints | venues.venues_league_id_fkey FOREIGN KEY (league_id) REFERENCES leagues(id) ON DELETE CASCADE
+constraints | venues.venues_maps_url_check CHECK (((maps_url IS NULL) OR (maps_url ~ '^https://'::text)))
+constraints | venues.venues_name_check CHECK (((char_length(btrim(name)) >= 2) AND (char_length(btrim(name)) <= 100)))
+constraints | venues.venues_notes_check CHECK ((char_length(notes) <= 1000))
+constraints | venues.venues_pkey PRIMARY KEY (id)
+constraints | venues.venues_postal_code_check CHECK ((char_length(postal_code) <= 12))
+constraints | venues.venues_region_check CHECK ((char_length(region) <= 80))
+enums | attendance_status unknown,present,late,no_show,excused
+enums | confirmation_decision confirm,dispute
+enums | league_role owner,admin,scorekeeper
+enums | match_format singles,doubles
+enums | match_status scheduled,awaiting_confirmation,disputed,final,void
+enums | record_status active,inactive,archived
+enums | registration_status registered,waitlisted,declined,cancelled,removed
+enums | season_status draft,registration,active,completed,archived
+enums | session_status draft,scheduled,in_progress,cancelled,completed
+enums | submission_status pending,confirmed,disputed,superseded,rejected,admin_entered
+functions | accept_admin_invitation(p_token text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=0d863cc481d424b60abb8190dbe0a836
+functions | accept_invitation(p_token text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=bfadb57ae3d62d686176c94f504cbf8e
+functions | admin_cancel_session(p_session_id uuid, p_reason text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=faa9dfb50c806f2f937f439dce3cfeb9
+functions | admin_create_league(p_slug text, p_name text, p_timezone text, p_description text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=5c35064b220be3ff8cd05ab5b8b69b7d
+functions | admin_create_match(p_league_id uuid, p_format match_format, p_side1 uuid[], p_side2 uuid[], p_season_id uuid, p_division_id uuid, p_session_id uuid, p_court_id uuid, p_round smallint, p_scheduled_at timestamp with time zone) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=ccae48a2415c91b76a3e83fbdbe4557b
+functions | admin_create_player(p_league_id uuid, p_display_name text, p_slug text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=91609f45603b14ee77f86c325857cde9
+functions | admin_record_match_score(p_match_id uuid, p_games jsonb, p_reason text, p_idempotency_key uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=d1d9096a3c11da8e276eda90b2a7ffa4
+functions | admin_remove_registration(p_registration_id uuid, p_reason text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=ac02e628df4d7a26ff8175fc11436142
+functions | admin_set_attendance(p_registration_id uuid, p_attendance attendance_status) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=9181a3a65d36bcb17b58fae4e681819a
+functions | admin_set_league_member(p_league_id uuid, p_player_id uuid, p_status record_status, p_reason text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=46532f5beb87cd2a7965f52f9d4bbae1
+functions | admin_void_match(p_match_id uuid, p_reason text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=94ce80863ffbd09150978abd9d5331e1
+functions | cancel_session_registration(p_session_id uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=17a00592d89a1970368367656ae5fd58
+functions | create_admin_invitation(p_league_id uuid, p_email text, p_role league_role) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=a2e218639e0a87080e43e1879d454b90
+functions | create_member_invitation(p_league_id uuid, p_email text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=001b1b2f8d99ca1183a576b9d190c950
+functions | get_my_profile() sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=2f43b6ed817fdd78c4847c7936b29412
+functions | join_league(p_league_id uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=a8d012a2c74c454c294c143d4b4761bc
+functions | private.admins_player(p_player_id uuid) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres,anon=X/postgres} src=4ab7fa77d611d334f30c704525ee038b
+functions | private.apply_final_score(p_match_id uuid, p_games jsonb, p_winner smallint) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=f0713b92189c2a860ff994dc5c1f20b8
+functions | private.audit_log_immutable() sd=f cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=ae5550b1f79cffbc4e3efcbbbebdd513
+functions | private.block_direct_cancel() sd=f cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=196e94671da73ab3656c4aa5a926b1da
+functions | private.can_view_league(p_league_id uuid) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,anon=X/postgres,authenticated=X/postgres} src=4edf8608ed626e736b18b6c5546a997e
+functions | private.current_player_id() sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres,anon=X/postgres} src=7fbc8542225878e26492685ef38b3f41
+functions | private.enforce_rate_limit(p_action text, p_max integer, p_window interval) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=cfbb9dc32276d9e1843693fce34e2d54
+functions | private.enforce_same_league() sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=4e236ad5f6c00fbfcc1076ff1a4c9e2e
+functions | private.environment_guard() sd=f cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=a0ded3247ab20f14ebb04802807915cf
+functions | private.is_league_admin(p_league_id uuid, p_min_role league_role) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres,anon=X/postgres} src=58cd4643b0b5b6ca38dda90482a27c01
+functions | private.is_league_member(p_league_id uuid) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=e91c003678df3658541ae99326587dd4
+functions | private.is_match_participant(p_match_id uuid) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=d2a8390ba36e2acf063cae8cffab2b00
+functions | private.is_platform_admin() sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres,anon=X/postgres} src=4d184f1dd6d19a1d88cc12072009d995
+functions | private.is_verified() sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,anon=X/postgres,authenticated=X/postgres} src=79d23e50218d93e7c6674e058dd5a721
+functions | private.notify(p_user_id uuid, p_type text, p_title text, p_body text, p_link text, p_data jsonb, p_email_pref text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=4df5b5f55e645fea2a53b1b65ec1a2fd
+functions | private.players_set_owner() sd=f cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=a43f4faaeb529bb5b9d4ac5608b57e08
+functions | private.promote_from_waitlist(p_session_id uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=b323b2f0ff4ee096d66c391dc8c84603
+functions | private.require_uid() sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres} src=7e46907055cef5cb476f9c783fb43506
+functions | private.stats_visible(p_player_id uuid) sd=t cfg={"search_path=\"\""} vol=s owner=postgres acl={postgres=X/postgres,anon=X/postgres,authenticated=X/postgres} src=a675f4ad12ef4936594cd38b96377964
+functions | private.touch_updated_at() sd=f cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=2087ee763cae5a840d5f9851ac4e1eb8
+functions | private.validate_games(p_games jsonb, p_rules jsonb) sd=f cfg={"search_path=\"\""} vol=i owner=postgres acl={postgres=X/postgres} src=8556019aee78faa5ef031f3fea20c427
+functions | private.write_audit(p_action text, p_entity_type text, p_entity_id uuid, p_league_id uuid, p_reason text, p_before jsonb, p_after jsonb) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres} src=0127ef754360b23d04aca680c2281026
+functions | register_for_session(p_session_id uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=c085c9a7a8a0088f46a0507219a36006
+functions | respond_to_score_submission(p_submission_id uuid, p_decision confirmation_decision, p_reason text) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=10f5378c9d2dd9119871f545d3bd579e
+functions | revoke_invitation(p_invitation_id uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=21eb6f5c9aabc4a1de5451013c148ac0
+functions | submit_match_score(p_match_id uuid, p_games jsonb, p_idempotency_key uuid) sd=t cfg={"search_path=\"\""} vol=v owner=postgres acl={postgres=X/postgres,authenticated=X/postgres} src=bab83f840af778f55b75114580875f52
+indexes | CREATE INDEX admin_invitations_league_idx ON public.admin_invitations USING btree (league_id, created_at DESC)
+indexes | CREATE INDEX audit_log_actor_idx ON public.audit_log USING btree (actor_user_id, occurred_at DESC)
+indexes | CREATE INDEX audit_log_entity_idx ON public.audit_log USING btree (entity_type, entity_id, occurred_at DESC)
+indexes | CREATE INDEX audit_log_league_idx ON public.audit_log USING btree (league_id, occurred_at DESC)
+indexes | CREATE INDEX league_admins_user_idx ON public.league_admins USING btree (user_id)
+indexes | CREATE INDEX league_members_player_idx ON public.league_members USING btree (player_id)
+indexes | CREATE INDEX match_participants_player_idx ON public.match_participants USING btree (player_id)
+indexes | CREATE INDEX match_participants_team_id_fk_idx ON public.match_participants USING btree (team_id)
+indexes | CREATE INDEX matches_court_id_fk_idx ON public.matches USING btree (court_id)
+indexes | CREATE INDEX matches_division_id_fk_idx ON public.matches USING btree (division_id)
+indexes | CREATE INDEX matches_final_idx ON public.matches USING btree (season_id, finalized_at) WHERE (status = 'final'::match_status)
+indexes | CREATE INDEX matches_league_idx ON public.matches USING btree (league_id, created_at DESC)
+indexes | CREATE INDEX matches_season_idx ON public.matches USING btree (season_id, status)
+indexes | CREATE INDEX matches_session_idx ON public.matches USING btree (session_id)
+indexes | CREATE INDEX notifications_email_queue_idx ON public.notifications USING btree (created_at) WHERE (email_status = 'queued'::text)
+indexes | CREATE INDEX notifications_user_idx ON public.notifications USING btree (user_id, created_at DESC)
+indexes | CREATE INDEX notifications_user_unread_idx ON public.notifications USING btree (user_id, created_at DESC) WHERE (read_at IS NULL)
+indexes | CREATE INDEX play_sessions_division_id_fk_idx ON public.play_sessions USING btree (division_id)
+indexes | CREATE INDEX play_sessions_league_time_idx ON public.play_sessions USING btree (league_id, starts_at)
+indexes | CREATE INDEX play_sessions_season_idx ON public.play_sessions USING btree (season_id, starts_at)
+indexes | CREATE INDEX play_sessions_upcoming_idx ON public.play_sessions USING btree (starts_at) WHERE (status = 'scheduled'::session_status)
+indexes | CREATE INDEX play_sessions_venue_id_fk_idx ON public.play_sessions USING btree (venue_id)
+indexes | CREATE INDEX players_display_name_idx ON public.players USING btree (lower(display_name))
+indexes | CREATE INDEX players_status_idx ON public.players USING btree (status) WHERE (status = 'active'::record_status)
+indexes | CREATE INDEX score_confirmations_player_id_fk_idx ON public.score_confirmations USING btree (player_id)
+indexes | CREATE INDEX score_submissions_match_idx ON public.score_submissions USING btree (match_id, created_at DESC)
+indexes | CREATE INDEX score_submissions_submitted_by_player_fk_idx ON public.score_submissions USING btree (submitted_by_player)
+indexes | CREATE INDEX seasons_league_idx ON public.seasons USING btree (league_id, starts_on DESC)
+indexes | CREATE INDEX session_courts_court_id_fk_idx ON public.session_courts USING btree (court_id)
+indexes | CREATE INDEX session_registrations_player_idx ON public.session_registrations USING btree (player_id, registered_at DESC)
+indexes | CREATE INDEX session_registrations_session_status_idx ON public.session_registrations USING btree (session_id, status, waitlist_position)
+indexes | CREATE INDEX team_members_player_idx ON public.team_members USING btree (player_id)
+indexes | CREATE INDEX teams_division_id_fk_idx ON public.teams USING btree (division_id)
+indexes | CREATE INDEX venues_league_idx ON public.venues USING btree (league_id)
+indexes | CREATE UNIQUE INDEX admin_invitations_open_uniq ON public.admin_invitations USING btree (league_id, email) WHERE ((accepted_at IS NULL) AND (revoked_at IS NULL))
+indexes | CREATE UNIQUE INDEX admin_invitations_pkey ON public.admin_invitations USING btree (id)
+indexes | CREATE UNIQUE INDEX admin_invitations_token_hash_key ON public.admin_invitations USING btree (token_hash)
+indexes | CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)
+indexes | CREATE UNIQUE INDEX courts_pkey ON public.courts USING btree (id)
+indexes | CREATE UNIQUE INDEX courts_venue_id_label_key ON public.courts USING btree (venue_id, label)
+indexes | CREATE UNIQUE INDEX divisions_pkey ON public.divisions USING btree (id)
+indexes | CREATE UNIQUE INDEX divisions_season_id_name_key ON public.divisions USING btree (season_id, name)
+indexes | CREATE UNIQUE INDEX environment_pkey ON private.environment USING btree (singleton)
+indexes | CREATE UNIQUE INDEX league_admins_pkey ON public.league_admins USING btree (league_id, user_id)
+indexes | CREATE UNIQUE INDEX league_members_pkey ON public.league_members USING btree (league_id, player_id)
+indexes | CREATE UNIQUE INDEX leagues_pkey ON public.leagues USING btree (id)
+indexes | CREATE UNIQUE INDEX leagues_slug_key ON public.leagues USING btree (slug)
+indexes | CREATE UNIQUE INDEX match_games_pkey ON public.match_games USING btree (match_id, game_number)
+indexes | CREATE UNIQUE INDEX match_participants_pkey ON public.match_participants USING btree (match_id, player_id)
+indexes | CREATE UNIQUE INDEX matches_pkey ON public.matches USING btree (id)
+indexes | CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
+indexes | CREATE UNIQUE INDEX platform_admins_pkey ON public.platform_admins USING btree (user_id)
+indexes | CREATE UNIQUE INDEX play_sessions_pkey ON public.play_sessions USING btree (id)
+indexes | CREATE UNIQUE INDEX player_preferences_pkey ON public.player_preferences USING btree (player_id)
+indexes | CREATE UNIQUE INDEX player_private_pkey ON public.player_private USING btree (player_id)
+indexes | CREATE UNIQUE INDEX players_pkey ON public.players USING btree (id)
+indexes | CREATE UNIQUE INDEX players_slug_key ON public.players USING btree (slug)
+indexes | CREATE UNIQUE INDEX players_user_id_key ON public.players USING btree (user_id)
+indexes | CREATE UNIQUE INDEX rate_limits_pkey ON private.rate_limits USING btree (user_id, action, window_start)
+indexes | CREATE UNIQUE INDEX score_confirmations_pkey ON public.score_confirmations USING btree (id)
+indexes | CREATE UNIQUE INDEX score_confirmations_submission_id_player_id_key ON public.score_confirmations USING btree (submission_id, player_id)
+indexes | CREATE UNIQUE INDEX score_submissions_one_pending ON public.score_submissions USING btree (match_id) WHERE (status = 'pending'::submission_status)
+indexes | CREATE UNIQUE INDEX score_submissions_pkey ON public.score_submissions USING btree (id)
+indexes | CREATE UNIQUE INDEX score_submissions_submitted_by_user_idempotency_key_key ON public.score_submissions USING btree (submitted_by_user, idempotency_key)
+indexes | CREATE UNIQUE INDEX seasons_league_id_slug_key ON public.seasons USING btree (league_id, slug)
+indexes | CREATE UNIQUE INDEX seasons_pkey ON public.seasons USING btree (id)
+indexes | CREATE UNIQUE INDEX session_courts_pkey ON public.session_courts USING btree (session_id, court_id)
+indexes | CREATE UNIQUE INDEX session_registrations_pkey ON public.session_registrations USING btree (id)
+indexes | CREATE UNIQUE INDEX session_registrations_session_id_player_id_key ON public.session_registrations USING btree (session_id, player_id)
+indexes | CREATE UNIQUE INDEX team_members_pkey ON public.team_members USING btree (team_id, player_id)
+indexes | CREATE UNIQUE INDEX teams_pkey ON public.teams USING btree (id)
+indexes | CREATE UNIQUE INDEX teams_season_id_name_key ON public.teams USING btree (season_id, name)
+indexes | CREATE UNIQUE INDEX venues_pkey ON public.venues USING btree (id)
+policies | admin_invitations.admin_invitations_read r perm=t roles={authenticated} q=private.is_league_admin(league_id, 'admin'::league_role) c=
+policies | audit_log.audit_log_admin_read r perm=t roles={authenticated} q=(private.is_platform_admin() OR ((league_id IS NOT NULL) AND private.is_league_admin(league_id, 'admin'::league_role))) c=
+policies | courts.courts_admin_ins a perm=t roles={authenticated} q= c=(EXISTS ( SELECT 1 FROM venues v WHERE ((v.id = courts.venue_id) AND private.is_league_admin(v.league_id, 'admin'::league_role))))
+policies | courts.courts_admin_upd w perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM venues v WHERE ((v.id = courts.venue_id) AND private.is_league_admin(v.league_id, 'admin'::league_role)))) c=(EXISTS ( SELECT 1 FROM venues v WHERE ((v.id = courts.venue_id) AND private.is_league_admin(v.league_id, 'admin'::league_role))))
+policies | courts.courts_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM venues v WHERE ((v.id = courts.venue_id) AND private.can_view_league(v.league_id)))) c=
+policies | courts.courts_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | courts.courts_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | courts.courts_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | divisions.divisions_admin_ins a perm=t roles={authenticated} q= c=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = divisions.season_id) AND private.is_league_admin(s.league_id, 'admin'::league_role))))
+policies | divisions.divisions_admin_upd w perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = divisions.season_id) AND private.is_league_admin(s.league_id, 'admin'::league_role)))) c=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = divisions.season_id) AND private.is_league_admin(s.league_id, 'admin'::league_role))))
+policies | divisions.divisions_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = divisions.season_id) AND private.can_view_league(s.league_id)))) c=
+policies | divisions.divisions_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | divisions.divisions_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | divisions.divisions_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | league_admins.league_admins_read r perm=t roles={authenticated} q=((user_id = ( SELECT auth.uid() AS uid)) OR private.is_league_admin(league_id)) c=
+policies | league_members.league_members_read r perm=t roles={anon,authenticated} q=private.can_view_league(league_id) c=
+policies | leagues.leagues_admin_update w perm=t roles={authenticated} q=private.is_league_admin(id, 'admin'::league_role) c=private.is_league_admin(id, 'admin'::league_role)
+policies | leagues.leagues_read r perm=t roles={anon,authenticated} q=private.can_view_league(id) c=
+policies | leagues.leagues_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | leagues.leagues_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | leagues.leagues_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | match_games.match_games_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM matches m WHERE ((m.id = match_games.match_id) AND (m.status = 'final'::match_status) AND private.can_view_league(m.league_id)))) c=
+policies | match_games.match_games_read_involved r perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM matches m WHERE ((m.id = match_games.match_id) AND (private.is_match_participant(m.id) OR private.is_league_admin(m.league_id))))) c=
+policies | match_participants.match_participants_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM matches m WHERE ((m.id = match_participants.match_id) AND private.can_view_league(m.league_id)))) c=
+policies | matches.matches_read r perm=t roles={anon,authenticated} q=(private.can_view_league(league_id) AND (status = ANY (ARRAY['scheduled'::match_status, 'final'::match_status]))) c=
+policies | matches.matches_read_involved r perm=t roles={authenticated} q=(private.is_match_participant(id) OR private.is_league_admin(league_id)) c=
+policies | notifications.notifications_owner_mark_read w perm=t roles={authenticated} q=(user_id = ( SELECT auth.uid() AS uid)) c=(user_id = ( SELECT auth.uid() AS uid))
+policies | notifications.notifications_owner_read r perm=t roles={authenticated} q=(user_id = ( SELECT auth.uid() AS uid)) c=
+policies | notifications.notifications_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | notifications.notifications_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | notifications.notifications_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | platform_admins.platform_admins_self_read r perm=t roles={authenticated} q=(user_id = ( SELECT auth.uid() AS uid)) c=
+policies | play_sessions.play_sessions_admin_ins a perm=t roles={authenticated} q= c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | play_sessions.play_sessions_admin_upd w perm=t roles={authenticated} q=private.is_league_admin(league_id, 'admin'::league_role) c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | play_sessions.play_sessions_read r perm=t roles={anon,authenticated} q=(private.can_view_league(league_id) AND ((status <> 'draft'::session_status) OR private.is_league_admin(league_id))) c=
+policies | play_sessions.play_sessions_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | play_sessions.play_sessions_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | play_sessions.play_sessions_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | player_preferences.player_preferences_owner * perm=t roles={authenticated} q=(player_id = private.current_player_id()) c=(player_id = private.current_player_id())
+policies | player_preferences.player_preferences_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | player_preferences.player_preferences_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | player_preferences.player_preferences_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | player_private.player_private_rw * perm=t roles={authenticated} q=((player_id = private.current_player_id()) OR private.admins_player(player_id)) c=((player_id = private.current_player_id()) OR private.admins_player(player_id))
+policies | player_private.player_private_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | player_private.player_private_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | player_private.player_private_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | players.players_public_read r perm=t roles={anon,authenticated} q=((status = 'active'::record_status) AND is_directory_visible AND (EXISTS ( SELECT 1 FROM league_members lm WHERE ((lm.player_id = players.id) AND (lm.status = ANY (ARRAY['active'::record_status, 'inactive'::record_status])) AND private.can_view_league(lm.league_id))))) c=
+policies | players.players_self_insert a perm=t roles={authenticated} q= c=(private.current_player_id() IS NULL)
+policies | players.players_self_read r perm=t roles={authenticated} q=((user_id = ( SELECT auth.uid() AS uid)) OR private.admins_player(id)) c=
+policies | players.players_self_update w perm=t roles={authenticated} q=((user_id = ( SELECT auth.uid() AS uid)) OR private.admins_player(id)) c=((user_id = ( SELECT auth.uid() AS uid)) OR private.admins_player(id))
+policies | players.players_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | players.players_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | players.players_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | score_confirmations.score_confirmations_read r perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM (score_submissions s JOIN matches m ON ((m.id = s.match_id))) WHERE ((s.id = score_confirmations.submission_id) AND (private.is_match_participant(m.id) OR private.is_league_admin(m.league_id))))) c=
+policies | score_submissions.score_submissions_read r perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM matches m WHERE ((m.id = score_submissions.match_id) AND (private.is_match_participant(m.id) OR private.is_league_admin(m.league_id))))) c=
+policies | seasons.seasons_admin_ins a perm=t roles={authenticated} q= c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | seasons.seasons_admin_upd w perm=t roles={authenticated} q=private.is_league_admin(league_id, 'admin'::league_role) c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | seasons.seasons_read r perm=t roles={anon,authenticated} q=(private.can_view_league(league_id) AND ((status <> 'draft'::season_status) OR private.is_league_admin(league_id))) c=
+policies | seasons.seasons_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | seasons.seasons_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | seasons.seasons_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | session_courts.session_courts_admin * perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM play_sessions s WHERE ((s.id = session_courts.session_id) AND private.is_league_admin(s.league_id, 'admin'::league_role)))) c=(EXISTS ( SELECT 1 FROM play_sessions s WHERE ((s.id = session_courts.session_id) AND private.is_league_admin(s.league_id, 'admin'::league_role))))
+policies | session_courts.session_courts_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM play_sessions s WHERE ((s.id = session_courts.session_id) AND private.can_view_league(s.league_id)))) c=
+policies | session_courts.session_courts_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | session_courts.session_courts_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | session_courts.session_courts_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | session_registrations.session_registrations_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM play_sessions s WHERE ((s.id = session_registrations.session_id) AND private.can_view_league(s.league_id) AND ((s.status <> 'draft'::session_status) OR private.is_league_admin(s.league_id))))) c=
+policies | team_members.team_members_admin * perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM (teams t JOIN seasons s ON ((s.id = t.season_id))) WHERE ((t.id = team_members.team_id) AND private.is_league_admin(s.league_id, 'admin'::league_role)))) c=(EXISTS ( SELECT 1 FROM (teams t JOIN seasons s ON ((s.id = t.season_id))) WHERE ((t.id = team_members.team_id) AND private.is_league_admin(s.league_id, 'admin'::league_role))))
+policies | team_members.team_members_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM (teams t JOIN seasons s ON ((s.id = t.season_id))) WHERE ((t.id = team_members.team_id) AND private.can_view_league(s.league_id)))) c=
+policies | team_members.team_members_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | team_members.team_members_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | team_members.team_members_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | teams.teams_admin * perm=t roles={authenticated} q=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = teams.season_id) AND private.is_league_admin(s.league_id, 'admin'::league_role)))) c=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = teams.season_id) AND private.is_league_admin(s.league_id, 'admin'::league_role))))
+policies | teams.teams_read r perm=t roles={anon,authenticated} q=(EXISTS ( SELECT 1 FROM seasons s WHERE ((s.id = teams.season_id) AND private.can_view_league(s.league_id)))) c=
+policies | teams.teams_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | teams.teams_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | teams.teams_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+policies | venues.venues_admin_ins a perm=t roles={authenticated} q= c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | venues.venues_admin_upd w perm=t roles={authenticated} q=private.is_league_admin(league_id, 'admin'::league_role) c=private.is_league_admin(league_id, 'admin'::league_role)
+policies | venues.venues_read r perm=t roles={anon,authenticated} q=private.can_view_league(league_id) c=
+policies | venues.venues_verified_delete d perm=f roles={authenticated} q=private.is_verified() c=
+policies | venues.venues_verified_insert a perm=f roles={authenticated} q= c=private.is_verified()
+policies | venues.venues_verified_update w perm=f roles={authenticated} q=private.is_verified() c=
+relations | private.environment kind=r rls=f force=f acl={postgres=arwdDxtm/postgres} opts=
+relations | private.rate_limits kind=r rls=f force=f acl= opts=
+relations | public.admin_invitations kind=r rls=t force=f acl={postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.audit_log kind=r rls=t force=t acl={authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.audit_log_id_seq kind=S rls=f force=f acl={postgres=rwU/postgres,service_role=w/postgres} opts=
+relations | public.courts kind=r rls=t force=f acl={anon=r/postgres,authenticated=ar/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.divisions kind=r rls=t force=f acl={anon=r/postgres,authenticated=ar/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.league_admins kind=r rls=t force=f acl={authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.league_members kind=r rls=t force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.leagues kind=r rls=t force=f acl={postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.match_games kind=r rls=t force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.match_participants kind=r rls=t force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.matches kind=r rls=t force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.notifications kind=r rls=t force=f acl={authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.platform_admins kind=r rls=t force=t acl={authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.play_sessions kind=r rls=t force=f acl={anon=r/postgres,authenticated=ar/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.player_preferences kind=r rls=t force=f acl={authenticated=arw/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.player_private kind=r rls=t force=f acl={authenticated=arw/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.players kind=r rls=t force=f acl={postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.score_confirmations kind=r rls=t force=f acl={authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.score_submissions kind=r rls=t force=f acl={postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.seasons kind=r rls=t force=f acl={anon=r/postgres,authenticated=ar/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.session_courts kind=r rls=t force=f acl={anon=r/postgres,authenticated=ard/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.session_registrations kind=r rls=t force=f acl={postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.team_members kind=r rls=t force=f acl={anon=r/postgres,authenticated=arwd/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.teams kind=r rls=t force=f acl={anon=r/postgres,authenticated=ard/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+relations | public.v_head_to_head kind=v rls=f force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts={security_invoker=true}
+relations | public.v_partnership_stats kind=v rls=f force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts={security_invoker=true}
+relations | public.v_player_match_results kind=v rls=f force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts={security_invoker=true}
+relations | public.v_player_stats kind=v rls=f force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts={security_invoker=true}
+relations | public.v_season_standings kind=v rls=f force=f acl={anon=r/postgres,authenticated=r/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts={security_invoker=true}
+relations | public.venues kind=r rls=t force=f acl={anon=r/postgres,authenticated=ar/postgres,postgres=arwdDxtm/postgres,service_role=Dxtm/postgres} opts=
+triggers | audit_log.audit_log_no_truncate private.audit_log_immutable 34
+triggers | audit_log.audit_log_no_update private.audit_log_immutable 27
+triggers | environment.environment_guard private.environment_guard 27
+triggers | leagues.leagues_touch private.touch_updated_at 19
+triggers | matches.matches_same_league private.enforce_same_league 23
+triggers | matches.matches_touch private.touch_updated_at 19
+triggers | play_sessions.play_sessions_block_direct_cancel private.block_direct_cancel 19
+triggers | play_sessions.play_sessions_same_league private.enforce_same_league 23
+triggers | play_sessions.play_sessions_touch private.touch_updated_at 19
+triggers | player_preferences.player_preferences_touch private.touch_updated_at 19
+triggers | player_private.player_private_touch private.touch_updated_at 19
+triggers | players.players_set_owner private.players_set_owner 7
+triggers | players.players_touch private.touch_updated_at 19
+triggers | seasons.seasons_touch private.touch_updated_at 19
+triggers | session_courts.session_courts_same_league private.enforce_same_league 23
+triggers | session_registrations.session_registrations_touch private.touch_updated_at 19
+triggers | team_members.team_members_same_league private.enforce_same_league 23
+triggers | teams.teams_same_league private.enforce_same_league 23
+triggers | venues.venues_touch private.touch_updated_at 19

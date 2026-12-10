@@ -1,0 +1,65 @@
+# Loads the FICTIONAL development dataset into usual-dinks-dev, then runs the live API, auth,
+# exposure and statistics checks. See docs/BD-TUD-003/04_DEVELOPMENT_SEED_VERIFICATION.md.
+#
+# Same safety model as deploy-dev.yml (manual, main only, owner only, typed ref + authorization box,
+# fail-closed preflight). In addition, the SQL guard (supabase/seed/00_guard.sql) refuses unless the
+# database marker says development, the ref is on the reviewed allow-list, every account is
+# @example.test and no league exists yet. A production-marked database can never be seeded.
+name: seed-dev
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project_ref:
+        description: "Type the usual-dinks-dev project ref to confirm the target"
+        required: true
+        type: string
+      authorize:
+        description: "I authorize loading fictional test data into the usual-dinks-dev DEVELOPMENT project"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: dev-database
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: development
+    env:
+      SUPABASE: npx --yes supabase@3.6.0
+      DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+      SUPABASE_DEV_DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+      EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
+      TYPED_REF: ${{ inputs.confirm_project_ref }}
+      AUTHORIZED: ${{ inputs.authorize }}
+      PUBLISHABLE_KEY: ${{ vars.SUPABASE_DEV_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preflight (fails closed; prints no secret values)
+        run: bash scripts/dev-preflight.sh seed
+      - name: Seed fictional development data (guarded)
+        run: bash scripts/seed-dev.sh development "$EXPECTED_REF"
+      - name: Install contract/parity toolchain (pinned)
+        run: npm ci --prefix tests/frontend-contract --no-audit --no-fund
+      - name: Live verification through the real Auth and API
+        env:
+          TEST_TARGET: development
+          API_URL: https://${{ vars.SUPABASE_DEV_PROJECT_REF }}.supabase.co
+          TEST_OUT: test-results/seed
+        run: bash scripts/remote-verify.sh post-seed
+      - name: Upload verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-dev-results
+          path: test-results/
+          retention-days: 30

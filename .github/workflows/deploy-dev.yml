@@ -1,15 +1,15 @@
-# Applies committed migrations to the DEVELOPMENT Supabase project (usual-dinks-dev) only.
+# Applies committed migrations to the DEVELOPMENT Supabase project (usual-dinks-dev) only, then
+# verifies the deployed schema. See docs/BD-TUD-003/01_REMOTE_DEPLOYMENT_REPORT.md.
 #
-# Safety model (see docs/BD-TUD-002/07_CI_AND_CREDENTIAL_SECURITY.md):
-# - Manual trigger only (workflow_dispatch). Never runs on pull requests, so untrusted PR code
-#   can never see the credential.
-# - Runs only from main, inside the protected GitHub Environment "development", which requires
-#   Shawn's approval and holds the only credential: SUPABASE_DEV_DB_URL (a database connection
-#   string for ONE project). No Supabase personal access token is used, so this workflow cannot
-#   reach any other organization or project (AoEAuthority included).
-# - The operator must type the expected project ref; it must equal the environment variable
-#   SUPABASE_DEV_PROJECT_REF and appear in the connection string, or the job stops.
-# - Migrations only: no seed, no reset, no destructive commands. A dry run is printed first.
+# Safety model:
+# - Manual trigger only (workflow_dispatch), from main only, by the repository owner only. Never
+#   runs on pull requests or pushes, so merging a PR can never deploy anything.
+# - Uses the GitHub "development" environment. Its only credential is SUPABASE_DEV_DB_URL: a
+#   session-pooler connection string for ONE project. No Supabase access token, no service-role key.
+# - The operator types the project ref and ticks the authorization box; scripts/dev-preflight.sh
+#   then fails closed unless the ref, the connection string, the database contents and the
+#   environment marker all identify usual-dinks-dev (see the script for every check).
+# - Migrations only: no seed, no reset, nothing destructive. A dry run is printed first.
 name: deploy-dev
 on:
   workflow_dispatch:
@@ -17,19 +17,30 @@ on:
       confirm_project_ref:
         description: "Type the usual-dinks-dev project ref to confirm the target"
         required: true
+        type: string
+      authorize:
+        description: "I authorize applying migrations to the usual-dinks-dev DEVELOPMENT project"
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: deploy-dev
+  group: dev-database
   cancel-in-progress: false
 jobs:
   migrate:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: development
     env:
       SUPABASE: npx --yes supabase@3.6.0
+      DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+      EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
+      TYPED_REF: ${{ inputs.confirm_project_ref }}
+      AUTHORIZED: ${{ inputs.authorize }}
+      PUBLISHABLE_KEY: ${{ vars.SUPABASE_DEV_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,39 +48,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify target identity (no secret values are printed)
-        env:
-          EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
-          TYPED_REF: ${{ github.event.inputs.confirm_project_ref }}
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-        run: |
-          set -euo pipefail
-          [[ -n "$EXPECTED_REF" ]] || { echo "SUPABASE_DEV_PROJECT_REF is not configured on the environment"; exit 1; }
-          [[ "$TYPED_REF" == "$EXPECTED_REF" ]] || { echo "Typed project ref does not match the development environment"; exit 1; }
-          [[ "$DB_URL" == *"$EXPECTED_REF"* ]] || { echo "Connection string is not for the expected project"; exit 1; }
-          echo "Target confirmed: $EXPECTED_REF"
-      - name: Verify database identity marker
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-          EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
-        run: |
-          set -euo pipefail
-          sudo apt-get install -y -qq postgresql-client >/dev/null
-          # Before 0009 exists remotely there is no marker yet; after it, it must say development + this ref.
-          has=$(psql "$DB_URL" -qAtX -c "select to_regclass('private.environment') is not null")
-          if [[ "$has" == "t" ]]; then
-            got=$(psql "$DB_URL" -qAtX -c "select name || ':' || coalesce(project_ref, '') from private.environment")
-            [[ "$got" == "development:$EXPECTED_REF" ]] || { echo "Database marker is '$got', refusing"; exit 1; }
-          fi
-      - name: Dry run (shows the migrations that would be applied)
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-        run: $SUPABASE db push --db-url "$DB_URL" --dry-run
+      - name: Preflight (fails closed; prints no secret values)
+        run: bash scripts/dev-preflight.sh deploy
+      - name: Dry run (lists the migrations that would be applied)
+        run: $SUPABASE db push --remote="$DB_URL" --dry-run
       - name: Apply migrations (no seed, no reset)
+        run: $SUPABASE db push --remote="$DB_URL" --yes
+      - name: Register the development environment marker (first deployment only)
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "insert into private.environment (name, project_ref) values ('development', '$EXPECTED_REF') on conflict (singleton) do nothing" >/dev/null
+          got=$(psql "$DB_URL" -X -qAt -c "select name || ':' || project_ref from private.environment")
+          [[ "$got" == "development:$EXPECTED_REF" ]] || { echo "marker is '$got', refusing to continue"; exit 1; }
+          echo "Marker: $got"
+      - name: Migration history and deployment record
+        run: |
+          set -euo pipefail
+          versions=$(psql "$DB_URL" -X -qAt -c "select string_agg(version, ', ' order by version) from supabase_migrations.schema_migrations")
+          {
+            echo "### usual-dinks-dev deployment record"
+            echo "- Project ref: \`$EXPECTED_REF\`"
+            echo "- Deployed commit: \`$GITHUB_SHA\` (main)"
+            echo "- Applied migration versions: $versions"
+            echo "- Run by: $GITHUB_ACTOR at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed commit $GITHUB_SHA; migrations: $versions"
+      - name: Verify the deployed schema (read-only; SQL suites roll back)
         env:
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-        run: $SUPABASE db push --db-url "$DB_URL"
-      - name: Show migration history
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-        run: $SUPABASE migration list --db-url "$DB_URL"
+          TEST_TARGET: development
+          API_URL: https://${{ vars.SUPABASE_DEV_PROJECT_REF }}.supabase.co
+          TEST_OUT: test-results/deploy
+        run: bash scripts/remote-verify.sh pre-seed
+      - name: Upload verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-dev-results
+          path: test-results/
+          retention-days: 30
