@@ -1,0 +1,58 @@
+# Backend CI: runs on every pull request and on pushes to main.
+# Uses ONLY a throwaway local Supabase stack inside the runner. No secrets, no remote access.
+name: backend-ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read          # read-only token; this workflow cannot push, comment or deploy
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SUPABASE: npx --yes supabase@3.6.0     # pinned CLI version (same as local development)
+jobs:
+  database-and-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install contract test toolchain (pinned versions)
+        run: npm ci --prefix tests/frontend-contract --no-audit --no-fund
+      - name: Start local Supabase (Postgres 17, Auth, PostgREST, Kong, Mailpit)
+        run: $SUPABASE start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,storage-api,realtime,postgres-meta
+      - name: Run every test category
+        run: bash scripts/test-local.sh
+        env:
+          TEST_OUT: test-results
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 14
+      - name: Stop local Supabase
+        if: always()
+        run: $SUPABASE stop --no-backup
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # scan full history, not just the PR diff
+          persist-credentials: false
+      - name: Gitleaks (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.0 \
+            git /repo --redact --no-banner --verbose
+      - name: Credential-value scan (frontend contract, docs, supabase)
+        run: python3 tests/secret-scan/scan_frontend.py contract tests supabase docs

@@ -1,0 +1,14 @@
+{
+  "name": "tud-frontend-contract-tests",
+  "private": true,
+  "type": "module",
+  "description": "Type-check and test contract/frontend against a reference snapshot of the 001A frontend.",
+  "devDependencies": {
+    "@supabase/supabase-js": "2.57.4",
+    "@types/node": "22.15.3",
+    "@types/react": "19.1.8",
+    "react": "19.1.2",
+    "tsx": "4.20.3",
+    "typescript": "5.8.3"
+  }
+}

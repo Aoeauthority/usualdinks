@@ -1,13 +1,14 @@
--- LOCAL TEST HARNESS ONLY. Run after 00_local_supabase_stub.sql + all migrations
--- on a throwaway database. Every check raises an exception on failure.
+-- BD-TUD-001 workflow suite (26 checks), ported in BD-TUD-002 to the real local Supabase stack.
+-- Runs in one transaction and rolls back. Every check raises an exception on failure.
 \set ON_ERROR_STOP 1
+begin;
 \set A '''00000000-0000-0000-0000-00000000000a'''
 \set B '''00000000-0000-0000-0000-00000000000b'''
 \set C '''00000000-0000-0000-0000-00000000000c'''
 \set D '''00000000-0000-0000-0000-00000000000d'''
 \set E '''00000000-0000-0000-0000-00000000000e'''
 
-insert into auth.users (id, email, email_confirmed_at) values
+insert into auth.users (id, email, email_confirmed_at) values  -- real auth.users table
  (:A, 'admin@example.test', now()), (:B, 'b@example.test', now()), (:C, 'c@example.test', now()),
  (:D, 'd@example.test', now()), (:E, 'e@example.test', now());
 insert into public.platform_admins (user_id) values (:A);
@@ -81,7 +82,10 @@ do $$ begin
   exception when insufficient_privilege then raise notice 'T3a player cannot create league: PASS'; end;
 end $$;
 select set_config('request.jwt.claim.sub', :A, false);
-select public.admin_create_league('usual-dinks', 'The Usual Dinks', 'America/New_York') as league_id \gset
+select public.admin_create_league('usual-dinks-wf', 'The Usual Dinks (workflow test)', 'America/New_York') as league_id \gset
+-- 0009 defaults are members-only + invitation-only. This legacy suite exercises the
+-- public/self-join configuration explicitly; 02_hardening covers the defaults.
+update public.leagues set visibility = 'public', self_join_enabled = true where id = :'league_id';
 -- players onboard themselves (user_id forced to caller)
 select set_config('request.jwt.claim.sub', :B, false);
 insert into public.players (display_name, slug) values ('Bea', 'bea');
@@ -370,3 +374,4 @@ do $$ begin
   raise notice 'N6 pending and disputed results excluded from standings/stats: PASS';
 end $$;
 \echo ALL TESTS COMPLETED
+rollback;
