@@ -1,0 +1,265 @@
+layer,check_id,identity,operation,expected,actual,result,test_file
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A1,none,REST without apikey (local gateway: treated as anon),"401, or 200 with 0 rows",200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A2,garbage token,REST with malformed bearer token,401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A3,tampered JWT,"payload sub changed, original signature",401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A4,tampered JWT,signature altered,401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A5a,control JWT,"same signer, unexpired (control for A5)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A5,expired JWT,validly signed but expired token,401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A6,forged service_role JWT,role escalation with wrong signing key,401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A7,unverified,password sign-in before email confirmation,400 email_not_confirmed,400 email_not_confirmed,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A8,anon,anonymous sign-in (signup without credentials),4xx (disabled),422,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A9a,member,magic link request (local mail catcher only),200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A9b,member,magic link ignores non-allow-listed redirect_to,no evil.example.com in link,site_url used,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",A9c,member,password reset request (local mail catcher only),200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B1,anon,read private schema via Accept-Profile,406,406,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B2,platform,read private schema via Accept-Profile,406,406,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B3,member,call private helper through public RPC path,404,404,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B4,anon,GraphQL introspection,no GraphQL API (pg_graphql removed),406 fields=0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B5,member,select restricted column players.user_id,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B6,organizer,select admin_invitations.token_hash,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",B7,n/a,tables published to Realtime,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,anon,read members-only league L1,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,anon,read L1 sessions,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,anon,read L1 player directory,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,anon,"read private contact rows (L1 x2, L2 x1)",401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,anon,"read L1 audit log (no 5xx, anon refused)",401,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,unrelated,read members-only league L1,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,unrelated,read L1 sessions,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,unrelated,read L1 player directory,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,unrelated,"read private contact rows (L1 x2, L2 x1)",0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,unrelated,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,member,read members-only league L1,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,member,read L1 sessions,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,member,read L1 player directory,2,2,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,member,"read private contact rows (L1 x2, L2 x1)",1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,member,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,scorekeeper,read members-only league L1,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,scorekeeper,read L1 sessions,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,scorekeeper,read L1 player directory,2,2,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,scorekeeper,"read private contact rows (L1 x2, L2 x1)",0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,scorekeeper,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,organizer,read members-only league L1,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,organizer,read L1 sessions,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,organizer,read L1 player directory,2,2,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,organizer,"read private contact rows (L1 x2, L2 x1)",2,2,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,organizer,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,otherorg,read members-only league L1,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,otherorg,read L1 sessions,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,otherorg,read L1 player directory,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,otherorg,"read private contact rows (L1 x2, L2 x1)",1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,otherorg,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,otherplayer,read members-only league L1,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,otherplayer,read L1 sessions,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,otherplayer,read L1 player directory,0,0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,otherplayer,"read private contact rows (L1 x2, L2 x1)",1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,otherplayer,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C1,platform,read members-only league L1,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C2,platform,read L1 sessions,1,1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C3,platform,read L1 player directory,2,2,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C4,platform,"read private contact rows (L1 x2, L2 x1)",3,3,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",C5,platform,"read L1 audit log (no 5xx, anon refused)",200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,anon,insert play_sessions into L1,401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,anon,rpc admin_create_league,401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,anon,rpc create_member_invitation(L1),401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,anon,rpc register_for_session(L1),refused,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,anon,update L1 league settings,0 rows or refused,401/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,anon,insert league_admins (self-promotion),401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,anon,insert platform_admins (self-promotion),401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,anon,rpc admin_cancel_session(L2 session),401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,anon,insert match_games directly,401/403,401,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,unrelated,insert play_sessions into L1,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,unrelated,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,unrelated,rpc create_member_invitation(L1),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,unrelated,rpc register_for_session(L1),refused,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,unrelated,update L1 league settings,0 rows or refused,200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,unrelated,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,unrelated,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,unrelated,rpc admin_cancel_session(L2 session),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,unrelated,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,member,insert play_sessions into L1,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,member,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,member,rpc create_member_invitation(L1),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,member,rpc register_for_session(L1),200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,member,update L1 league settings,0 rows or refused,200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,member,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,member,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,member,rpc admin_cancel_session(L2 session),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,member,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,scorekeeper,insert play_sessions into L1,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,scorekeeper,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,scorekeeper,rpc create_member_invitation(L1),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,scorekeeper,rpc register_for_session(L1),refused,400,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,scorekeeper,update L1 league settings,0 rows or refused,200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,scorekeeper,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,scorekeeper,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,scorekeeper,rpc admin_cancel_session(L2 session),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,scorekeeper,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,organizer,insert play_sessions into L1,201,201,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,organizer,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,organizer,rpc create_member_invitation(L1),200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,organizer,rpc register_for_session(L1),refused,400,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,organizer,update L1 league settings,1 row,200/1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,organizer,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,organizer,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,organizer,rpc admin_cancel_session(L2 session),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,organizer,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,otherorg,insert play_sessions into L1,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,otherorg,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,otherorg,rpc create_member_invitation(L1),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,otherorg,rpc register_for_session(L1),refused,400,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,otherorg,update L1 league settings,0 rows or refused,200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,otherorg,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,otherorg,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,otherorg,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,otherplayer,insert play_sessions into L1,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,otherplayer,rpc admin_create_league,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,otherplayer,rpc create_member_invitation(L1),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,otherplayer,rpc register_for_session(L1),refused,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,otherplayer,update L1 league settings,0 rows or refused,200/0,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,otherplayer,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,otherplayer,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D8,otherplayer,rpc admin_cancel_session(L2 session),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,otherplayer,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D1,platform,insert play_sessions into L1,201,201,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D2,platform,rpc admin_create_league,200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D3,platform,rpc create_member_invitation(L1),200,200,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D4,platform,rpc register_for_session(L1),refused,400,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D5,platform,update L1 league settings,1 row,200/1,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D6,platform,insert league_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D7,platform,insert platform_admins (self-promotion),401/403,403,PASS,tests/api/api_authz.mjs
+"HTTP API (GoTrue+Kong+PostgREST, real JWTs)",D9,platform,insert match_games directly,401/403,403,PASS,tests/api/api_authz.mjs
+Database (SQL as anon/authenticated roles),H0.1,verified player,new leagues default to members-only and invitation-only,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.2,postgres (owner role),every SECURITY DEFINER function is owned by postgres,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.3,structural (catalog),every SECURITY DEFINER function pins search_path to empty,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.4,structural (catalog),no public-schema function is executable by PUBLIC,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.5,anon,anon cannot execute any public RPC (no anonymous administrative functions),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.6,structural (catalog),no public RPC executes dynamic SQL (no arbitrary SQL execution RPC),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.7,structural (catalog),every public view is security_invoker,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.8,structural (catalog),no private-schema table or view is readable by API roles,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.9,structural (catalog),RLS enabled on every public table,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.10,verified player,invitation token hashes and player->user links are not selectable,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.11,verified player,role and membership tables have no direct write grants,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.12,structural (catalog),rows cannot be moved between leagues via UPDATE,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.13,postgres (owner role),audit_log TRUNCATE blocked (even for postgres),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H0.14,postgres (owner role),audit_log DELETE blocked (even for postgres),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.1,unverified,unverified: register_for_session refused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.2,unverified,unverified: join_league refused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.3,unverified,"unverified: can read own profile, flagged email_verified=false",as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.4,unverified,unverified: cannot update own profile (restrictive policy),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.5,unverified,unverified: cannot insert private contact row,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.6,unverified,unverified: cannot insert preferences,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.7,unverified,unverified: read access to own league still works,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H1.8,structural (catalog),verified new user can still onboard (create own profile),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.1,structural (catalog),direct profile insert is forced to belong to the caller,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.2a,verified player,client cannot supply players.user_id at all (column grant),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.2,verified player,setting tud.placeholder_insert=on does not create an unowned player,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.3,verified player,ordinary player cannot create placeholder,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.4,scorekeeper,scorekeeper cannot create placeholder,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.5,other-league organizer,other-league organizer cannot create placeholder in L1,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.6,anon,anon cannot create placeholder,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H2.7,organizer,league admin creates unowned placeholder scoped to their league only,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.1,other-league organizer,L2 organizer cannot see L1,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.2,other-league organizer,L2 organizer cannot see L1 sessions,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.3,other-league organizer,L2 organizer cannot read L1 contact details,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.4,other-league organizer,L2 organizer cannot see L1 player directory,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.5,other-league organizer,L2 organizer cannot change L1 membership,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.6,other-league organizer,L2 organizer cannot create L1 session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.7,other-league organizer,L2 organizer cannot edit L1 session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.8,other-league organizer,L2 organizer cannot cancel L1 session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.9,other-league organizer,L2 organizer cannot invite into L1,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.10,other-league organizer,L2 organizer cannot create L1 match,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.11,organizer,L1 organizer cannot pull an L2 player into L1,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.12,organizer,L1 organizer cannot read L2 player contact details,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.13,structural (catalog),L1 session cannot use an L2 venue,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.14,structural (catalog),L1 session cannot use an L2 season,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.15,structural (catalog),L1 match cannot use an L2 court,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.16,other-league player,L1 match cannot include an L2 player,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.17,structural (catalog),L1 session cannot be assigned an L2 court,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.18,organizer,L1 organizer cannot move a session to another league,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H3.19,other-league player,L2 player cannot see L1 player directory,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.1,anon,anon sees zero rows in every readable table and view,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.2,unrelated verified user,unrelated signed-in user sees zero league data rows in every table and view,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.3,unrelated verified user,unrelated user sees only their own player profile,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.4,verified player,"L1 member sees L1 only, nothing from L2",as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H5.1,verified player,member cannot see draft session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H5.2,verified player,member cannot see draft season,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H5.3,verified player,member cannot infer draft session via registrations,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H5.4,verified player,member cannot register for draft session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H5.5,structural (catalog),league staff can see drafts,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H6.1,scorekeeper,scorekeeper cannot read member contact details,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H6.2,verified player,player sees only own contact row,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H6.3,verified player,player cannot edit another contact row,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H6.4,organizer,L1 owner sees L1 members contact rows only (2 of 4 fixtures),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.1,structural (catalog),self-join refused for invitation-only league,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.2,verified player,player cannot create member invitation,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.3,scorekeeper,scorekeeper cannot create member invitation,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.4,scorekeeper,scorekeeper cannot create admin invitation,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.5,organizer,owner role cannot be granted by invitation,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.6,structural (catalog),expired invitation refused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.7,structural (catalog),re-inviting an email supersedes the earlier invitation,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.8,scorekeeper,scorekeeper cannot revoke invitations,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.9,structural (catalog),revoked invitation refused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.10,structural (catalog),invitation bound to invited email,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.11,verified player,accepted member invitation grants league visibility,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.12,structural (catalog),invitation token cannot be reused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.13,verified player,member invitation grants no staff role,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H8.14,structural (catalog),revoking an accepted invitation is a no-op,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.1,scorekeeper,scorekeeper can create a match,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.2,scorekeeper,scorekeeper can record a score,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.3,scorekeeper,scorekeeper cannot void a match,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.4,scorekeeper,scorekeeper cannot cancel a session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.5,scorekeeper,scorekeeper cannot edit league settings,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H9.6,scorekeeper,scorekeeper cannot create sessions,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H13.1,structural (catalog),correcting a final score requires a reason,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H13.2,verified player,player cannot correct a final score,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H13.3,other-league organizer,other-league organizer cannot correct a score,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H13.4,other-league organizer,other-league organizer cannot void a match,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H16.1,structural (catalog),"exact ties share a rank (1,1,3,3)",as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H16.2,structural (catalog),pending (unconfirmed) result excluded from standings,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H7.1,verified player,player still sees own hidden stats,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H7.2,verified player,other members cannot see personal stat pages of a player who hid them,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H7.2b,verified player,"by design, league standings still list the player (members-only league record)",as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H7.3,structural (catalog),league organizer still sees hidden stats,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H10.1,structural (catalog),direct status=cancelled update refused (must use RPC),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H11.1,structural (catalog),registration after deadline refused,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H12.1,verified player,second player waitlisted at capacity 1,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H12.2,verified player,waitlisted player auto-promoted and notified,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H10.2,verified player,RPC cancellation notifies registered players,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H10.3,structural (catalog),cannot register for a cancelled session,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H14.1,verified player,player cannot read another player's notifications,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H14.2,verified player,player cannot mark another player's notifications read,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H14.3,organizer,owner can only change read_at,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H14.4,structural (catalog),nobody can insert notifications directly,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H14.5,verified player,notifications cannot be deleted by players,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H15.1,structural (catalog),31st registration call in an hour is rate limited,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H15.2,structural (catalog),invitations stop at exactly 60 per organizer per day,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H17.1,other-league player,no public view returns L1 rows to an L2 member,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H17.2,structural (catalog),view inventory is the expected 5 (new views must be added to this suite),as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.5,verified player,inactive member still visible to league members,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),H4.6,verified player,archived (removed) member no longer listed,as described,as described,PASS,tests/database/02_hardening_multileague.sql
+Database (SQL as anon/authenticated roles),T1,structural (catalog),privilege audit,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T2,anon,anon admin RPC blocked,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T2b,anon,anon audit_log blocked,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T2c,anon,anon reads all granted tables/views without errors,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T3a,verified player,player cannot create league,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T3b,verified player,one player per account,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T4,structural (catalog),"privacy (private rows, other profiles, status column)",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T5,structural (catalog),"capacity, waitlist, promotion, notification",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T6a,structural (catalog),win-by-2 enforced,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T6b,structural (catalog),direct score write blocked,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T6c,structural (catalog),submitter cannot self-confirm,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T6d,structural (catalog),teammate cannot confirm,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T6,structural (catalog),confirm -> final -> public stats,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T7a,structural (catalog),correction needs reason,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T7,structural (catalog),"correction applied, audited, audit immutable",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T8a,structural (catalog),bad token rejected,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T8b,structural (catalog),token bound to invited email,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T8,verified player,"invitation accepted, placeholder player unowned",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T9,structural (catalog),"12-10 win-by-2, NR below min games, decline RSVP, unlimited capacity",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),T10,anon,anon reads all granted tables/views with data present,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N1,anon,anon cannot insert/delete on 11 core tables,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N2,verified player,player cannot modify another player's private data,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N3,verified player,player cannot grant self organizer/admin roles,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N4,unrelated verified user,player cannot alter unrelated matches,as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N5,structural (catalog),"duplicate/competing submissions blocked, retries idempotent",as described,as described,PASS,tests/database/01_security_and_workflow.sql
+Database (SQL as anon/authenticated roles),N6,structural (catalog),pending and disputed results excluded from standings/stats,as described,as described,PASS,tests/database/01_security_and_workflow.sql

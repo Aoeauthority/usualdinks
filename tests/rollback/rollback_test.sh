@@ -12,9 +12,9 @@ snap() { psql "$DB" -q -X -f tests/rollback/catalog_snapshot.sql; }
 apply() { psql "$DB" -q -X -v ON_ERROR_STOP=1 -f "$1" >/dev/null; }
 fails=0
 same() { if [[ "$2" == "$3" ]]; then echo "PASS $1"; else echo "FAIL $1"; diff <(echo "$2") <(echo "$3") || true; fails=$((fails+1)); fi; }
-"$SB" db reset --version 20261210000700 >/dev/null 2>&1
+$SB db reset --version 20261210000700 >/dev/null 2>&1
 PRE=$(snap)
-"$SB" db reset >/dev/null 2>&1
+$SB db reset >/dev/null 2>&1
 FULL=$(snap)
 apply supabase/rollback/20261210000900_down.sql
 DOWN=$(snap)

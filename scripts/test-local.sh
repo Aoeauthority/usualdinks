@@ -8,7 +8,7 @@ SB="${SUPABASE:-supabase}"
 export DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 eval "$($SB status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY|ANON_KEY|SECRET_KEY|SERVICE_ROLE_KEY|JWT_SECRET|MAILPIT_URL)=')"
 export API_URL PUBLISHABLE_KEY ANON_KEY SECRET_KEY SERVICE_ROLE_KEY JWT_SECRET MAILPIT_URL
-OUT="${TEST_OUT:-test-results}"; mkdir -p "$OUT"
+OUT="${TEST_OUT:-test-results}"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 declare -A RESULT
 run() { local name="$1"; shift; echo "::group::$name"; if "$@" > "$OUT/$name.log" 2>&1; then RESULT[$name]=PASS; else RESULT[$name]=FAIL; fi
         grep -E "PASS|FAIL|ERROR|passed|failed|COMPLETED|SUITE|Mismatch" "$OUT/$name.log" | tail -200; echo "::endgroup::"; }
@@ -27,6 +27,7 @@ if [[ -d tests/frontend-contract/node_modules ]]; then
 fi
 run advisors_security    $SB db advisors --type security --level info --fail-on info
 run secret_scan_repo       python3 tests/secret-scan/scan_frontend.py contract tests/api tests/frontend-contract/fixtures-001a supabase docs
+run source_control_backup bash tests/source-control/snapshot_test.sh
 run rollback               env SUPABASE="$SB" bash tests/rollback/rollback_test.sh
 reset
 
