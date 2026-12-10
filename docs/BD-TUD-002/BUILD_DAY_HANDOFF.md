@@ -41,7 +41,7 @@ Nine fixed in 0009 (see 00). Accepted risks and decisions to confirm: 13 §2. Pe
 
 ## 6. CI status
 
-Workflows committed: `backend-ci` (PRs), `deploy-dev` (manual, gated), `frontend-snapshot` (inert until configured). The first GitHub run exposed two CI-only path/quoting bugs in the test runner (all test categories themselves passed); both are fixed and re-running on PR #2.
+Workflows committed: `backend-ci` (PRs), `deploy-dev` (manual, gated), `frontend-snapshot` (inert until configured). The first GitHub run (commit 4f10dae) exposed two CI-only bugs in the test runner itself (a relative output path and a quoted multi-word command); every test category had passed. After the fix, **`backend-ci` is green on PR #2** (commit b28d374): all 11 test categories PASS in GitHub Actions, and the Gitleaks full-history scan passes.
 
 ## 7. Credential requirements
 

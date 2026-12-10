@@ -12,7 +12,7 @@ BD-TUD-002 · December 10, 2026 · Claude Code
 
 Pinned tooling: Supabase CLI `3.6.0` via npm, Gitleaks `v8.24.0` image, contract test dependencies via `package-lock.json`. Actions used are GitHub's own `actions/checkout@v4`, `actions/setup-node@v4` and `actions/upload-artifact@v4`. Pinning these to commit SHAs (e.g. via Dependabot) is a recommended follow-up.
 
-CI status on PR #2: see the PR checks. This is the first run of these workflows in GitHub; results are reported in the PR and the handoff.
+CI status on PR #2: **green** (run on commit b28d374: all 11 test categories and the Gitleaks full-history scan pass). The first run failed on two runner bugs (relative output path, quoted multi-word command), fixed in b28d374.
 
 ## 2. Minimum credential for dev deployment
 
