@@ -1,5 +1,7 @@
 # 13 · Readdy Source Synchronization
 
+> **Status update (BD-TUD-002, Dec 10, 2026):** Some statements below are out of date. The `Aoeauthority/usualdinks` repo now exists (created by Shawn) and this work is in **draft PR #1, not merged**. The "29 checks" were 26 SQL assertions + 1 concurrency scenario + 1 secret-scan script + 1 parity comparison, run on plain PostgreSQL 16 (not Supabase). Leagues now default to members-only and invitation-only, and the placeholder-player session flag was replaced (migration 0009). Also: a snapshot workflow stored in the frontend repo does not survive a Readdy Push (verified); backups now live in `usualdinks`. See `docs/BD-TUD-002/12_SOURCE_CONTROL_AND_RECOVERY.md` and `docs/BD-TUD-002/01_ARCHITECTURE_RECONCILIATION.md` §3.
+
 BD-TUD-001B · December 10, 2026
 
 ## 1. Facts this rests on (verified)

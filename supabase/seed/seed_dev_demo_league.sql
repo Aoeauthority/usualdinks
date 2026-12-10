@@ -1,18 +1,12 @@
--- DEV/LOCAL SEED ONLY. NEVER RUN IN PRODUCTION.
+-- DEV/LOCAL SEED DATA ONLY. Do not run this file directly: run supabase/seed/run_dev_seed.sql
+-- through scripts/seed-dev.sh, which applies the environment guard first.
 -- Port of the 001A demonstration dataset (src/mocks/demoLeague.ts): 9 fictional players,
 -- 4 sessions, 18 final matches, so the dev backend renders exactly what Readdy previews show.
--- Guard: refuses to run if any real (non-example) auth users exist.
-begin;
-do $$ begin
-  if exists (select 1 from auth.users where email not like '%@example.test') then
-    raise exception 'seed refused: this database has real users';
-  end if;
-end $$;
-insert into public.leagues (id, slug, name, timezone, description) values ('00000000-0000-4000-c000-000000000001', 'usual-dinks', 'The Usual Dinks', 'America/New_York', 'DEMO DATA');
+-- Players are unclaimed placeholders (user_id null), as real members will be before they accept invites.
+insert into public.leagues (id, slug, name, timezone, description, visibility, self_join_enabled) values ('00000000-0000-4000-c000-000000000001', 'usual-dinks', 'The Usual Dinks', 'America/New_York', 'DEMO DATA', 'members', false);
 insert into public.seasons (id, league_id, name, slug, starts_on, ends_on, status) values ('00000000-0000-4000-d000-000000000001', '00000000-0000-4000-c000-000000000001', '2026', '2026', '2026-01-01', '2026-12-31', 'active');
 insert into public.venues (id, league_id, name) values ('00000000-0000-4000-e000-000000000001', '00000000-0000-4000-c000-000000000001', 'Demo Courts');
 insert into public.courts (id, venue_id, label) values ('00000000-0000-4000-e100-000000000001', '00000000-0000-4000-e000-000000000001', 'Court 1'), ('00000000-0000-4000-e100-000000000002', '00000000-0000-4000-e000-000000000001', 'Court 2');
-select set_config('tud.placeholder_insert', 'on', true);
 insert into public.players (id, display_name, nickname, slug, created_at) values ('00000000-0000-4000-a000-000000000001', 'Player Alpha', 'Demo', 'player-alpha', '2026-01-10');
 insert into public.league_members (league_id, player_id, status, joined_at) values ('00000000-0000-4000-c000-000000000001', '00000000-0000-4000-a000-000000000001', 'active', '2026-01-10');
 insert into public.players (id, display_name, nickname, slug, created_at) values ('00000000-0000-4000-a000-000000000002', 'Player Bravo', null, 'player-bravo', '2026-01-10');
@@ -123,4 +117,3 @@ insert into public.match_games (match_id, game_number, side1_points, side2_point
 insert into public.matches (id, league_id, season_id, session_id, court_id, format, round_number, status, scoring_rules, winner_side, finalized_at) values ('00000000-0000-4000-f000-000000000018', '00000000-0000-4000-c000-000000000001', '00000000-0000-4000-d000-000000000001', '00000000-0000-4000-b000-000000000003', '00000000-0000-4000-e100-000000000002', 'doubles', 3, 'final', '{"games_to_win":1,"points_to_win":11,"win_by":2,"max_points":null}', 1, '2026-12-05 11:00 America/New_York');
 insert into public.match_participants (match_id, player_id, side) values ('00000000-0000-4000-f000-000000000018', '00000000-0000-4000-a000-000000000002', 1), ('00000000-0000-4000-f000-000000000018', '00000000-0000-4000-a000-000000000004', 1), ('00000000-0000-4000-f000-000000000018', '00000000-0000-4000-a000-000000000005', 2), ('00000000-0000-4000-f000-000000000018', '00000000-0000-4000-a000-000000000007', 2);
 insert into public.match_games (match_id, game_number, side1_points, side2_points) values ('00000000-0000-4000-f000-000000000018', 1, 11, 5);
-commit;

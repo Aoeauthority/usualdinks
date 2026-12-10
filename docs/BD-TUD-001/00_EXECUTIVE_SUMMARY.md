@@ -1,5 +1,7 @@
 # 00 · Executive Summary: BD-TUD-001
 
+> **Status update (BD-TUD-002, Dec 10, 2026):** Some statements below are out of date. The `Aoeauthority/usualdinks` repo now exists (created by Shawn) and this work is in **draft PR #1, not merged**. The "29 checks" were 26 SQL assertions + 1 concurrency scenario + 1 secret-scan script + 1 parity comparison, run on plain PostgreSQL 16 (not Supabase). Leagues now default to members-only and invitation-only, and the placeholder-player session flag was replaced (migration 0009). See `docs/BD-TUD-002/01_ARCHITECTURE_RECONCILIATION.md` §3.
+
 **The Usual Dinks: Infrastructure and Backend Architecture** · December 10, 2026 · Claude Code
 Scope: research, source inspection and planning only. **Nothing was created, purchased, published or changed** in Supabase, DNS, Hostinger, Readdy or any existing GitHub repository.
 

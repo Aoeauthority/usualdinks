@@ -1,0 +1,75 @@
+# Applies committed migrations to the DEVELOPMENT Supabase project (usual-dinks-dev) only.
+#
+# Safety model (see docs/BD-TUD-002/07_CI_AND_CREDENTIAL_SECURITY.md):
+# - Manual trigger only (workflow_dispatch). Never runs on pull requests, so untrusted PR code
+#   can never see the credential.
+# - Runs only from main, inside the protected GitHub Environment "development", which requires
+#   Shawn's approval and holds the only credential: SUPABASE_DEV_DB_URL (a database connection
+#   string for ONE project). No Supabase personal access token is used, so this workflow cannot
+#   reach any other organization or project (AoEAuthority included).
+# - The operator must type the expected project ref; it must equal the environment variable
+#   SUPABASE_DEV_PROJECT_REF and appear in the connection string, or the job stops.
+# - Migrations only: no seed, no reset, no destructive commands. A dry run is printed first.
+name: deploy-dev
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project_ref:
+        description: "Type the usual-dinks-dev project ref to confirm the target"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: development
+    env:
+      SUPABASE: npx --yes supabase@3.6.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify target identity (no secret values are printed)
+        env:
+          EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
+          TYPED_REF: ${{ github.event.inputs.confirm_project_ref }}
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: |
+          set -euo pipefail
+          [[ -n "$EXPECTED_REF" ]] || { echo "SUPABASE_DEV_PROJECT_REF is not configured on the environment"; exit 1; }
+          [[ "$TYPED_REF" == "$EXPECTED_REF" ]] || { echo "Typed project ref does not match the development environment"; exit 1; }
+          [[ "$DB_URL" == *"$EXPECTED_REF"* ]] || { echo "Connection string is not for the expected project"; exit 1; }
+          echo "Target confirmed: $EXPECTED_REF"
+      - name: Verify database identity marker
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+          EXPECTED_REF: ${{ vars.SUPABASE_DEV_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          # Before 0009 exists remotely there is no marker yet; after it, it must say development + this ref.
+          has=$(psql "$DB_URL" -qAtX -c "select to_regclass('private.environment') is not null")
+          if [[ "$has" == "t" ]]; then
+            got=$(psql "$DB_URL" -qAtX -c "select name || ':' || coalesce(project_ref, '') from private.environment")
+            [[ "$got" == "development:$EXPECTED_REF" ]] || { echo "Database marker is '$got', refusing"; exit 1; }
+          fi
+      - name: Dry run (shows the migrations that would be applied)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: $SUPABASE db push --db-url "$DB_URL" --dry-run
+      - name: Apply migrations (no seed, no reset)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: $SUPABASE db push --db-url "$DB_URL"
+      - name: Show migration history
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: $SUPABASE migration list --db-url "$DB_URL"

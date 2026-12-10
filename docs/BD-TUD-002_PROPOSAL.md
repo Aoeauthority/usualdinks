@@ -1,5 +1,7 @@
 # BD-TUD-002 · Supabase Development Environment and Database Foundation (proposal)
 
+> **Status update (BD-TUD-002, Dec 10, 2026):** Some statements below are out of date. The `Aoeauthority/usualdinks` repo now exists (created by Shawn) and this work is in **draft PR #1, not merged**. The "29 checks" were 26 SQL assertions + 1 concurrency scenario + 1 secret-scan script + 1 parity comparison, run on plain PostgreSQL 16 (not Supabase). Leagues now default to members-only and invitation-only, and the placeholder-player session flag was replaced (migration 0009). See `docs/BD-TUD-002/01_ARCHITECTURE_RECONCILIATION.md` §3.
+
 Prepared December 10, 2026 for approval. **Dev only:** no production project, no paid infrastructure, no DNS, no deploy.
 
 ## Objective

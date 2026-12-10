@@ -1,0 +1,44 @@
+# Backs up the Readdy-owned frontend repo into THIS repo (which Readdy never pushes to), so a
+# Readdy Push that replaces the frontend's main branch can always be undone.
+# Inert until the owner sets repository variable FRONTEND_REPO (e.g. Aoeauthority/readdy-xxxx)
+# and secret FRONTEND_READ_TOKEN (fine-grained token: that ONE repo, Contents: read-only).
+name: frontend-snapshot
+on:
+  schedule:
+    - cron: "17 * * * *"      # hourly
+  workflow_dispatch:
+permissions:
+  contents: write            # needed only to push refs/frontend-snapshots/* to this repo
+concurrency:
+  group: frontend-snapshot
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Skip until configured
+        id: cfg
+        env:
+          FRONTEND_REPO: ${{ vars.FRONTEND_REPO }}
+        run: |
+          if [[ -z "$FRONTEND_REPO" ]]; then echo "FRONTEND_REPO not set; nothing to back up yet."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          fetch-depth: 0
+      - name: Fetch existing snapshots
+        if: steps.cfg.outputs.skip != 'true'
+        run: git fetch --quiet origin '+refs/frontend-snapshots/*:refs/frontend-snapshots/*' || true
+      - name: Snapshot frontend main
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          FRONTEND_REPO: ${{ vars.FRONTEND_REPO }}
+          TOKEN: ${{ secrets.FRONTEND_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config --global credential.helper '!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f'
+          bash scripts/snapshot-frontend.sh "https://github.com/${FRONTEND_REPO}.git" .
+          # timestamped refs are never force-pushed (immutable); only 'latest' moves
+          git push --quiet origin 'refs/frontend-snapshots/2*:refs/frontend-snapshots/2*' '+refs/frontend-snapshots/latest:refs/frontend-snapshots/latest'
