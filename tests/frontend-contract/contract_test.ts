@@ -1,6 +1,10 @@
 // Unit checks for contract/frontend (run with tsx from a scratch copy of the 001A frontend with the
 // contract overlaid, same as tests/parity). No network: the Supabase client is faked.
 import { resolveDataSource } from '@/data/dataSource';
+import { safeNextPath, authCallbackUrl, signInPath } from '@/auth/redirects';
+import { leagueAccess } from '@/auth/guards';
+import type { MyProfile } from '@/auth/AuthProvider';
+import { toActionError, slugify } from '@/data/actions';
 import { assertPublicKey, readSupabaseConfig, ConfigError } from '@/lib/supabase';
 import { createSupabaseRepository, mapSession, mapMatch, initialsOf, localParts } from '@/data/adapters/supabase';
 import { DataError, toDataError } from '@/data/errors';
@@ -52,6 +56,28 @@ const empty = { from: () => { const b: Record<string, unknown> = {}; for (const 
 await createSupabaseRepository(empty as never, { leagueSlug: 'usual-dinks' }).getClubData().then(
   () => ok(false, 'F19 invisible league must reject'),
   (e) => ok(e instanceof DataError && e.kind === 'not_found', 'F19 members-only league invisible to visitor -> not_found (sign-in state), not demo data'));
+
+
+// BD-TUD-003: auth redirects, organizer screen gating, write error mapping
+ok(safeNextPath('/dashboard?tab=2') === '/dashboard?tab=2' && safeNextPath('https://evil.example') === '/' && safeNextPath('//evil.example') === '/'
+   && safeNextPath('/\\evil.example') === '/' && safeNextPath('/javascript:alert(1)') === '/' && safeNextPath(null) === '/'
+   && safeNextPath('/auth/callback?next=/x') === '/', 'F20 post-sign-in redirect accepts only same-site paths (no open redirect)');
+ok(authCallbackUrl('/players', 'http://localhost:3000') === 'http://localhost:3000/auth/callback?next=%2Fplayers'
+   && authCallbackUrl(undefined, 'http://localhost:3000') === 'http://localhost:3000/auth/callback'
+   && signInPath('/dashboard') === '/sign-in?next=%2Fdashboard', 'F21 auth emails return to /auth/callback on the same origin');
+const prof = (roles: { league_id: string; role: 'owner' | 'admin' | 'scorekeeper' }[], platform = false) =>
+  ({ player: null, private: null, preferences: null, email_verified: true, is_platform_admin: platform, league_roles: roles }) as MyProfile;
+const sk = leagueAccess(prof([{ league_id: 'L1', role: 'scorekeeper' }]), 'L1');
+const adm = leagueAccess(prof([{ league_id: 'L1', role: 'admin' }]), 'L1');
+const other = leagueAccess(prof([{ league_id: 'L2', role: 'owner' }]), 'L1');
+ok(sk.canScore && !sk.canManage && adm.canManage && !adm.isOwner && !other.canScore && !leagueAccess(null, 'L1').canScore
+   && leagueAccess(prof([], true), 'L1').isOwner, 'F22 organizer screens: scorekeeper < admin < owner, per league; other clubs get nothing');
+ok(toActionError({ code: '42501' }, 'cancel this session').message === "You don't have permission to cancel this session."
+   && toActionError({ code: '28000' }, 'x').kind === 'unauthorized'
+   && toActionError({ code: 'P0001', message: 'session is full' }, 'x').message === 'Session is full'
+   && toActionError({ code: 'P0429' }, 'x').kind === 'rate_limited', 'F23 write errors become actionable messages');
+ok(slugify('Zoë  O\'Neil!') === 'zoe-o-neil' && slugify('***') === 'player' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slugify(' Ann-Marie  Smith ')),
+   'F24 profile slugs always satisfy the database format');
 
 console.log(`FRONTEND CONTRACT: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

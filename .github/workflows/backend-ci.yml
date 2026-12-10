@@ -54,5 +54,5 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.0 \
             git /repo --redact --no-banner --verbose
-      - name: Credential-value scan (frontend contract, docs, supabase)
-        run: python3 tests/secret-scan/scan_frontend.py contract tests supabase docs
+      - name: Credential-value scan (frontend contract, tests, supabase, docs, scripts, workflows)
+        run: python3 tests/secret-scan/scan_frontend.py contract tests supabase docs scripts .github

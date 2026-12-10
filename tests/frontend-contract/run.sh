@@ -15,7 +15,7 @@ cat > "$WORK/tsconfig.json" <<'JSON'
 { "compilerOptions": { "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "jsx": "react-jsx",
     "strict": true, "noEmit": true, "skipLibCheck": true, "types": ["node"], "baseUrl": ".", "paths": { "@/*": ["./src/*"] },
     "lib": ["ES2022", "DOM"] },
-  "include": ["src/data", "src/lib/supabase.ts", "src/hooks/useClubData.ts", "src/env.d.ts"] }
+  "include": ["src/data", "src/auth", "src/lib/supabase.ts", "src/hooks/useClubData.ts", "src/hooks/useAction.ts", "src/env.d.ts"] }
 JSON
 cat > "$WORK/src/env.d.ts" <<'TS'
 interface ImportMeta { readonly env: Record<string, string | boolean | undefined> }

@@ -20,7 +20,10 @@ PATTERNS = {
 }
 JWT = re.compile(r'eyJ[A-Za-z0-9_\-]{8,}\.(eyJ[A-Za-z0-9_\-]{8,})\.[A-Za-z0-9_\-]{8,}')
 SKIP_DIRS = {'node_modules', '.git'}
-TEXT_EXT = {'.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.json', '.html', '.css', '.map', '.txt', '.env', '.md', '.svg', '.yml', '.yaml'}
+TEXT_EXT = {'.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.json', '.jsonc', '.html', '.css', '.map', '.txt', '.env', '.md', '.svg', '.yml', '.yaml',
+            '.sh', '.sql', '.py', '.toml'}
+# Documentation placeholders such as [YOUR-PASSWORD] or <password> are not credentials.
+PLACEHOLDER_PW = re.compile(r'^(\[[A-Z0-9_\- ]*PASSWORD[A-Z0-9_\- ]*\]|<[a-z0-9_\- ]+>)$')
 
 def jwt_role(segment):
     try:
@@ -46,6 +49,13 @@ def scan(root):
                 continue
             for label, rx in PATTERNS.items():
                 for m in rx.finditer(text):
+                    if label == 'postgres url with password':
+                        pw = m.group(0).split('://', 1)[1].split('@', 1)[0].split(':', 1)[1]
+                        host = m.group(0).split('@', 1)[1].split('/', 1)[0].split(':', 1)[0]
+                        # Placeholders, and the public default of the LOCAL Supabase CLI stack
+                        # (postgres:postgres on loopback), are not credentials.
+                        if PLACEHOLDER_PW.match(pw) or (pw == 'postgres' and host in ('127.0.0.1', 'localhost')):
+                            continue
                     findings.append((path, label, m.group(0)[:24] + '…'))
             for m in JWT.finditer(text):
                 role = jwt_role(m.group(1))
