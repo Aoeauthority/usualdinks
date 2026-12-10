@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+out/
+dist/
+# Environment and secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
