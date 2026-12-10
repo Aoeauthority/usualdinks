@@ -158,6 +158,10 @@ if (process.env.MAILPIT_URL) {
         msg ? (html.includes('evil.example.com') ? 'evil redirect present' : 'site_url used') : 'no mail', !!msg && !html.includes('evil.example.com'));
   r = await http('POST', '/auth/v1/recover', { body: { email: users.member2.email } });
   check('A9c', 'member', 'password reset request (local mail catcher only)', '200', r.status, r.status === 200);
+} else {
+  skip('A9', 'email links honour the redirect allow-list', TARGET === 'development'
+    ? 'needs a readable inbox; hosted dev email reaches only the owner (manual check, 02_AUTHENTICATION_CONFIGURATION §5)'
+    : 'MAILPIT_URL not set');
 }
 
 // ---------------------------------------------------------------- B: schema exposure
@@ -281,8 +285,8 @@ for (const who of everyone) {
 // ---------------------------------------------------------------- Z: footprint (fixtures stay; audit_log is append-only)
 {
   const f = runFootprint(sql, run);
-  check('Z1', 'n/a', `run ${run} left only tagged fictional fixtures`, 'all accounts @example.test; run fixtures tagged',
-        `leagues=${f.leagues} users=${f.users} non_test_accounts=${f.nonTest}`, f.nonTest === 0 && f.users === ids.length && f.leagues >= 2);
+  check('Z1', 'n/a', `run ${run} left only tagged fictional fixtures`, 'run accounts all @example.test and tagged; no real player accounts (<= 5 owner test accounts)',
+        `leagues=${f.leagues} users=${f.users} non_test_accounts=${f.nonTest}`, f.nonTest <= 5 && f.users === ids.length && f.leagues >= 2);
 }
 
 // ---------------------------------------------------------------- report

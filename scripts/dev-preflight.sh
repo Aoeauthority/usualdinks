@@ -58,9 +58,17 @@ ours="$(ls supabase/migrations/*.sql | sed -E 's#.*/([0-9]+)_.*#\1#' | sort | pa
 [[ -z "$hist" || "$ours" == "$hist"* ]] || fail "migration history ($hist) is not a prefix of this repository's migrations"
 ok "migration history is empty or a prefix of the repository's migrations"
 
+# Apart from @example.test fixtures, the dev database may hold at most a few accounts that Shawn
+# creates himself for the manual email checks (02_AUTHENTICATION_CONFIGURATION §5). Seeding needs zero.
+# More than that means this is not the disposable dev database, so stop.
+MAX_OWNER_ACCOUNTS=5
 real_users="$(q "select count(*) from auth.users where email is null or email not like '%@example.test'")"
-[[ "$real_users" == "0" ]] || fail "database has $real_users account(s) that are not @example.test test accounts"
-ok "no real accounts (only @example.test test accounts, if any)"
+if [[ "$MODE" == "seed" ]]; then
+  [[ "$real_users" == "0" ]] || fail "seeding needs a database with only @example.test accounts; found $real_users other account(s)"
+else
+  (( real_users <= MAX_OWNER_ACCOUNTS )) || fail "database has $real_users non-test accounts (more than the $MAX_OWNER_ACCOUNTS owner test accounts allowed in dev)"
+fi
+ok "no real player accounts ($real_users owner test account(s) besides @example.test fixtures)"
 
 has_marker="$(q "select to_regclass('private.environment') is not null")"
 marker=""

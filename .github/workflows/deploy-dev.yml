@@ -61,8 +61,18 @@ jobs:
           got=$(psql "$DB_URL" -X -qAt -c "select name || ':' || project_ref from private.environment")
           [[ "$got" == "development:$EXPECTED_REF" ]] || { echo "marker is '$got', refusing to continue"; exit 1; }
           echo "Marker: $got"
-      - name: Migration history
-        run: $SUPABASE migration list --remote="$DB_URL"
+      - name: Migration history and deployment record
+        run: |
+          set -euo pipefail
+          versions=$(psql "$DB_URL" -X -qAt -c "select string_agg(version, ', ' order by version) from supabase_migrations.schema_migrations")
+          {
+            echo "### usual-dinks-dev deployment record"
+            echo "- Project ref: \`$EXPECTED_REF\`"
+            echo "- Deployed commit: \`$GITHUB_SHA\` (main)"
+            echo "- Applied migration versions: $versions"
+            echo "- Run by: $GITHUB_ACTOR at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed commit $GITHUB_SHA; migrations: $versions"
       - name: Verify the deployed schema (read-only; SQL suites roll back)
         env:
           TEST_TARGET: development

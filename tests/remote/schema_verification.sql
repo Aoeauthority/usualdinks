@@ -107,8 +107,10 @@ insert into v select 'V19', 'pg_graphql not installed', count(*) = 0, count(*)::
 insert into v select 'V20', 'no tables in the supabase_realtime publication', count(*) = 0, count(*)::text
 from pg_publication_tables where pubname = 'supabase_realtime';
 
--- V21 data: only fictional @example.test accounts exist.
-insert into v select 'V21', 'every auth user is an @example.test account', count(*) = 0, count(*)::text || ' non-test accounts'
+-- V21 data: only fictional @example.test accounts, plus at most 5 accounts the owner created for the
+-- manual email checks (02_AUTHENTICATION_CONFIGURATION §5). A real club database would have more.
+insert into v select 'V21', 'no real player accounts (@example.test fixtures + at most 5 owner test accounts)', count(*) <= 5,
+  count(*)::text || ' non-@example.test accounts'
 from auth.users where email is null or email not like '%@example.test';
 
 select (case when ok then 'PASS ' else 'FAIL ' end) || id || ' ' || label || ' — ' || coalesce(detail, '') from v order by length(id), id;

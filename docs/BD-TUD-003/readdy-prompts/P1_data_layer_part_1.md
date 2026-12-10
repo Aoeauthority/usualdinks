@@ -14,8 +14,8 @@ Ground rules (apply to this whole prompt):
 - Never connect Readdy's GitHub Push to the Aoeauthority/usualdinks repository.
 
 Goal: replace the fictional data source with the real backend, without changing how any page looks.
-This is part 1 of 2. Add these files now; part 2 adds the Supabase adapter and the page states.
-Until part 2 is applied the app still builds in demo mode only (`npm run dev` with VITE_DATA_SOURCE=demo).
+This is part 1 of 2. Add these files now. Nothing uses them yet, so every page keeps working exactly as before.
+Part 2 adds the adapter, switches the data source and adds the page states.
 
 Steps:
 1. Create or replace each file below with exactly the content given.
@@ -173,51 +173,6 @@ export function leagueSlug(env: Record<string, string | boolean | undefined> = i
 }
 ```
 
-### File: `src/data/repository.ts`
-
-```ts
-// Data access layer. Replaces the synchronous getClubData() from Prompt 001A with an async
-// repository. Pages keep using useClubData(); only its loading/error fields are new.
-import type { ClubData } from '@/types/league';
-import { resolveDataSource, leagueSlug } from '@/data/dataSource';
-import { createDemoRepository } from '@/data/adapters/demo';
-import { createSupabaseRepository } from '@/data/adapters/supabase';
-import { getSupabase } from '@/lib/supabase';
-import { DataError } from '@/data/errors';
-
-export interface ClubRepository {
-  /** Loads everything the public club pages need. Rejects with DataError; never falls back to demo data. */
-  getClubData(signal?: AbortSignal): Promise<ClubData>;
-}
-
-let repo: ClubRepository | null = null;
-
-export function getRepository(): ClubRepository {
-  if (repo) return repo;
-  let mode;
-  try {
-    mode = resolveDataSource();
-  } catch (e) {
-    throw new DataError('config', (e as Error).message, e);
-  }
-  if (mode === 'demo') {
-    repo = createDemoRepository();
-  } else {
-    try {
-      repo = createSupabaseRepository(getSupabase(), { leagueSlug: leagueSlug() });
-    } catch (e) {
-      throw new DataError('config', (e as Error).message, e);
-    }
-  }
-  return repo;
-}
-
-/** Test seam: inject a repository (unit tests, storybook). */
-export function setRepositoryForTests(r: ClubRepository | null): void {
-  repo = r;
-}
-```
-
 ### File: `src/data/adapters/demo.ts`
 
 ```ts
@@ -232,60 +187,5 @@ export function createDemoRepository(): ClubRepository {
       return { players: demoPlayers, sessions: demoSessions, matches: demoMatches, isDemo: true };
     },
   };
-}
-```
-
-### File: `src/hooks/useClubData.ts`
-
-```ts
-// Drop-in replacement for the 001A hook. Same derived fields as before, plus:
-//   status: 'loading' | 'ready' | 'error'   error: DataError | null   retry(): void
-// While loading or on error the collections are EMPTY (never demo data); pages must render
-// the loading / error states described in 09_FRONTEND_DATA_CONTRACT.md §5.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getRepository } from '@/data/repository';
-import { DataError, toDataError } from '@/data/errors';
-import type { ClubData, Player, Session } from '@/types/league';
-
-export type ClubDataStatus = 'loading' | 'ready' | 'error';
-const EMPTY: ClubData = { players: [], sessions: [], matches: [], isDemo: false };
-
-export default function useClubData() {
-  const [state, setState] = useState<{ status: ClubDataStatus; data: ClubData; error: DataError | null }>(
-    { status: 'loading', data: EMPTY, error: null });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setState((s) => ({ ...s, status: 'loading', error: null }));
-    let repo;
-    try {
-      repo = getRepository();
-    } catch (e) {
-      setState({ status: 'error', data: EMPTY, error: toDataError(e, 'the club') });
-      return () => ctrl.abort();
-    }
-    repo.getClubData(ctrl.signal).then(
-      (data) => { if (!ctrl.signal.aborted) setState({ status: 'ready', data, error: null }); },
-      (e) => { if (!ctrl.signal.aborted) setState({ status: 'error', data: EMPTY, error: toDataError(e, 'the club') }); },
-    );
-    return () => ctrl.abort();
-  }, [attempt]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return useMemo(() => {
-    const data = state.data;
-    const playersById = new Map<string, Player>(data.players.map((p) => [p.id, p]));
-    const sessionsById = new Map<string, Session>(data.sessions.map((s) => [s.id, s]));
-    const sortedSessions = [...data.sessions].sort((a, b) => a.date.localeCompare(b.date));
-    const upcoming = sortedSessions.filter((s) => s.status !== 'completed');
-    const completed = sortedSessions.filter((s) => s.status === 'completed').reverse();
-    return {
-      ...data, playersById, sessionsById,
-      nextSession: upcoming[0] ?? null, upcoming, completed, latestSession: completed[0] ?? null,
-      status: state.status, error: state.error, retry,
-    };
-  }, [state, retry]);
 }
 ```

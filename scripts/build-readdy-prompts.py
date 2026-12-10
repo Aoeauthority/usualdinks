@@ -35,8 +35,8 @@ def files_block(paths):
 PROMPTS = [
   ("P1_data_layer_part_1.md", "Connect to the Supabase development backend: data layer (part 1 of 2)", """
 Goal: replace the fictional data source with the real backend, without changing how any page looks.
-This is part 1 of 2. Add these files now; part 2 adds the Supabase adapter and the page states.
-Until part 2 is applied the app still builds in demo mode only (`npm run dev` with VITE_DATA_SOURCE=demo).
+This is part 1 of 2. Add these files now. Nothing uses them yet, so every page keeps working exactly as before.
+Part 2 adds the adapter, switches the data source and adds the page states.
 
 Steps:
 1. Create or replace each file below with exactly the content given.
@@ -47,14 +47,14 @@ Steps:
    VITE_LEAGUE_SLUG=usual-dinks
    VITE_DATA_SOURCE=supabase
 4. Do not change any page yet.
-""", [".env.example", "src/lib/supabase.ts", "src/data/errors.ts", "src/data/dataSource.ts", "src/data/repository.ts", "src/data/adapters/demo.ts", "src/hooks/useClubData.ts"]),
+""", [".env.example", "src/lib/supabase.ts", "src/data/errors.ts", "src/data/dataSource.ts", "src/data/adapters/demo.ts"]),
 
   ("P2_data_layer_part_2_and_page_states.md", "Connect to the Supabase development backend: adapter and page states (part 2 of 2)", """
 Goal: finish the data connection from part 1 and give every data-driven page a loading and an error state.
 
 Steps:
-1. Create `src/data/adapters/supabase.ts` with exactly the content below.
-2. `useClubData()` keeps every field pages already use and adds `status` ('loading' | 'ready' | 'error'), `error` and `retry()`. On every page that calls it (home, schedule, session detail, players, player profile, standings, stats, matches, dashboard):
+1. Create `src/data/adapters/supabase.ts`, and replace `src/data/repository.ts` and `src/hooks/useClubData.ts`, with exactly the content below.
+2. The new `useClubData()` keeps every field pages already use and adds `status` ('loading' | 'ready' | 'error'), `error` and `retry()`. On every page that calls it (home, schedule, session detail, players, player profile, standings, stats, matches, dashboard):
    - Loading: while status === 'loading', show a skeleton in place of each data section, in the existing card style. Not the empty-state text.
    - Error: when status === 'error', show one small panel in the page's existing style:
      * error.kind 'unauthorized' or 'not_found' -> "This club's pages are for members. Sign in with your invited account." with a link to /sign-in
@@ -66,7 +66,7 @@ Steps:
 4. Standings ties: in src/lib/stats.ts computeStandings(), players with identical win %, average point differential and games played share a rank (1, 1, 3, ...), matching the database.
 
 Check before finishing: signed out, /standings shows the members-only message, not sample data and not an empty table.
-""", ["src/data/adapters/supabase.ts"]),
+""", ["src/data/adapters/supabase.ts", "src/data/repository.ts", "src/hooks/useClubData.ts"]),
 
   ("P3_authentication_and_protected_routes.md", "Real sign-in, sign-up, password reset and protected routes", """
 Goal: replace the authentication placeholders with real email + password accounts (Supabase Auth), keeping the existing sign-in page design.
